@@ -1,1 +1,8 @@
-{"allowed_origins":["https://YOUR-GITHUB-USERNAME.github.io"],"invite_code":"change-me-or-empty-for-open-registration","listen_port":8765,"ra_host":"127.0.0.1","rate_limit_per_hour":5,"repack_json":"Z:\\Games\\CoA Server\\Settings\\repack.json"}
+{
+  "repack_json": "Z:\\Games\\CoA Server\\Settings\\repack.json",
+  "ra_host": "127.0.0.1",
+  "listen_port": 8765,
+  "allowed_origins": ["https://descension.gamingwithgoose.com"],
+  "invite_code": "",
+  "rate_limit_per_hour": 5
+}

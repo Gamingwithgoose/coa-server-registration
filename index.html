@@ -32,7 +32,6 @@
     <label>Confirm password <input name="confirm" type="password" required
            autocomplete="new-password"></label>
     <label>Email (optional) <input name="email" type="email" autocomplete="email"></label>
-    <label>Invite code <input name="invite" autocomplete="off"></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off">
     <button id="btn" type="submit">Create account</button>
   </form>
@@ -41,7 +40,7 @@
 </main>
 <script>
 // Set this to your tunnel URL (see README). No trailing slash.
-const API_BASE = "https://REPLACE-WITH-YOUR-TUNNEL-URL";
+const API_BASE = "https://api.gamingwithgoose.com";
 
 const form = document.getElementById("reg");
 const msg = document.getElementById("msg");
