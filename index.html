@@ -671,7 +671,10 @@ function renderStatus(d) {
   }
 }
 function loadStatus() {
-  apiFetch("/status").then(renderStatus).catch(function () {
+  apiFetch("/status").then(function (d) {
+    if (!d || d._status >= 400) throw new Error("status unavailable");
+    renderStatus(d);
+  }).catch(function () {
     renderStatus(null);
     $("#statusPillText").textContent = "Status unavailable";
     $("#heroKickerText").textContent = "Realm status unavailable";
