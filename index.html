@@ -492,7 +492,8 @@ footer p{max-width:720px;margin:12px auto 0}
     <div class="in">
       <ol class="steps">
         <li><b>Create your free account</b><span>One account works for both this website and the game.</span></li>
-        <li><b>Get the 3.3.5a client</b><span>Use a Wrath of the Lich King 3.3.5a client. Ask Goose if you need the download.</span></li>
+        <li><b>Download the manager <a href="https://github.com/Corfirean/coa-server-manager/releases/latest" target="_blank" rel="noopener" style="color:var(--accent-hi);text-decoration:underline">HERE</a></b><span>Grab the CoA Manager and follow its setup instructions to install the client.</span></li>
+        <li><b>Install the custom race addon</b><span>Descension uses custom races — install the custom race addon through the manager too, or characters won't display right.</span></li>
         <li><b>Set your realmlist</b><span>Open <code>Data/enUS/realmlist.wtf</code> and replace its contents with the line below.</span></li>
         <li><b>Log in &amp; roll your hero</b><span>Launch WoW.exe, sign in, and pick your custom class.</span></li>
       </ol>
@@ -502,7 +503,7 @@ footer p{max-width:720px;margin:12px auto 0}
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
         <button class="btn btn-gold" data-auth="register" type="button" style="padding:13px 26px">Step 1 — Register</button>
-        <button class="btn btn-ghost" id="downloadBtn" type="button" style="padding:13px 26px">Client Download</button>
+        <a class="btn btn-ghost" href="https://github.com/Corfirean/coa-server-manager/releases/latest" target="_blank" rel="noopener" style="padding:13px 26px;text-decoration:none">Download the Manager</a>
       </div>
     </div>
   </div>
@@ -855,9 +856,6 @@ $$("[data-copy]").forEach(function (b) {
       navigator.clipboard.writeText(text).then(done, function () { toast(text); });
     } else toast(text);
   });
-});
-$("#downloadBtn").addEventListener("click", function () {
-  toast("Client download isn't hosted here yet — ask Goose for the 3.3.5a client.");
 });
 $$("[data-soon]").forEach(function (b) {
   b.addEventListener("click", function () {
