@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descension — Create Account</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#14100c; color:#e8dcc3;
+         display:flex; justify-content:center; padding:2rem 1rem; }
+  main { width:100%; max-width:380px; }
+  h1 { font-size:1.5rem; text-align:center; }
+  label { display:block; margin:.9rem 0 .3rem; font-size:.9rem; }
+  input { width:100%; box-sizing:border-box; padding:.6rem; border-radius:6px;
+          border:1px solid #5a4a2f; background:#211a12; color:#e8dcc3; }
+  button { width:100%; margin-top:1.2rem; padding:.7rem; border:0; border-radius:6px;
+           background:#8a6d2f; color:#fff; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  #msg { margin-top:1rem; text-align:center; min-height:1.2em; }
+  .ok { color:#9fd48a; } .err { color:#e08a8a; }
+  .hp { position:absolute; left:-9999px; }
+  p.note { font-size:.85rem; color:#b8a888; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Create your Descension account</h1>
+  <form id="reg">
+    <label>Username <input name="username" required minlength="3" maxlength="16"
+           pattern="[A-Za-z0-9_]+" autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required minlength="6"
+           maxlength="32" autocomplete="new-password"></label>
+    <label>Confirm password <input name="confirm" type="password" required
+           autocomplete="new-password"></label>
+    <label>Email (optional) <input name="email" type="email" autocomplete="email"></label>
+    <label>Invite code <input name="invite" autocomplete="off"></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off">
+    <button id="btn" type="submit">Create account</button>
+  </form>
+  <div id="msg"></div>
+  <p class="note">Use the same username and password to log in to the game.</p>
+</main>
+<script>
+// Set this to your tunnel URL (see README). No trailing slash.
+const API_BASE = "https://REPLACE-WITH-YOUR-TUNNEL-URL";
+
+const form = document.getElementById("reg");
+const msg = document.getElementById("msg");
+const btn = document.getElementById("btn");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(form));
+  if (d.password !== d.confirm) {
+    msg.textContent = "Passwords do not match.";
+    msg.className = "err";
+    return;
+  }
+  if (/\s/.test(d.password)) {
+    msg.textContent = "Password cannot contain spaces.";
+    msg.className = "err";
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = "Creating account...";
+  msg.className = "";
+  try {
+    const r = await fetch(API_BASE + "/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(d),
+    });
+    const out = await r.json();
+    msg.textContent = out.message;
+    msg.className = out.ok ? "ok" : "err";
+    if (out.ok) form.reset();
+  } catch {
+    msg.textContent = "Could not reach the registration server. Is it online?";
+    msg.className = "err";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
