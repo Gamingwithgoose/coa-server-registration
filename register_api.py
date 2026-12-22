@@ -364,9 +364,17 @@ RACES = {1: ("Human", "Alliance"), 2: ("Orc", "Horde"),
          5: ("Undead", "Horde"), 6: ("Tauren", "Horde"),
          7: ("Gnome", "Alliance"), 8: ("Troll", "Horde"),
          10: ("Blood Elf", "Horde"), 11: ("Draenei", "Alliance")}
+# CoA custom classes 12-32 from ChrClasses.dbc (display names).
 CLASSES = {1: "Warrior", 2: "Paladin", 3: "Hunter", 4: "Rogue",
            5: "Priest", 6: "Death Knight", 7: "Shaman", 8: "Mage",
-           9: "Warlock", 11: "Druid"}
+           9: "Warlock", 11: "Druid",
+           12: "Barbarian", 13: "Witch Doctor", 14: "Felsworn",
+           15: "Witch Hunter", 16: "Stormbringer", 17: "Knight of Xoroth",
+           18: "Guardian", 19: "Templar", 20: "Bloodmage", 21: "Ranger",
+           22: "Chronomancer", 23: "Necromancer", 24: "Pyromancer",
+           25: "Cultist", 26: "Starcaller", 27: "Sun Cleric",
+           28: "Tinker", 29: "Venomancer", 30: "Reaper",
+           31: "Primalist", 32: "Runemaster"}
 ZONES = {
     1: "Dun Morogh", 3: "Badlands", 4: "Blasted Lands", 8: "Swamp of Sorrows",
     10: "Duskwood", 11: "Wetlands", 12: "Elwynn Forest", 14: "Durotar",
