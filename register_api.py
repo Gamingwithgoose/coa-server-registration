@@ -1,25 +1,53 @@
 #!/usr/bin/env python3
-"""Descension/CoA registration API.
+"""Descension/CoA website API.
 
-Runs on the server PC next to the CoA server. Receives POST /register from
-the GitHub Pages form and creates the account through the worldserver's
-remote console (RA), using `account create` -- so the core itself does the
-SRP6 salt/verifier work and no database access is needed here.
+Runs on the server PC (KANTO) next to the CoA server, exposed to the
+GitHub Pages site through a Cloudflare Tunnel. Stdlib only.
 
-Config: register_config.json beside this file (see README.md). RA
-credentials are read from the server's Settings/repack.json at runtime and
-are never stored in this folder or sent anywhere.
+Endpoints:
+  POST /register            create account via worldserver RA console
+  POST /login               verify SRP6 against auth DB, issue session token
+  GET  /status              realm online?, players online, faction split, totals
+  GET  /online              online characters (name/level/class/race/zone/guild)
+  GET  /leaderboard?type=   level | honor | arena | gold (top 10)
+  GET  /account/characters  characters for the logged-in account (Bearer token)
+  POST /account/password    change password (Bearer token + current password)
+
+Config: register_config.json beside this file (see README.md).
+RA credentials are read from the server's Settings/repack.json at runtime.
+Database credentials are read at runtime from the generated
+Core/configs/worldserver.conf connection strings (LoginDatabaseInfo /
+CharacterDatabaseInfo), falling back to Settings/database.json. Nothing
+secret is stored in this folder except the generated session-signing
+secret (.session_secret), created on first login.
+
+Database access shells out to the MySQL client bundled with the server
+(searched for under ../../mysql/**/mysql.exe, or config "mysql_exe").
+The DB password is passed via the MYSQL_PWD environment variable, never
+on the command line and never logged. If no client or credentials are
+found, DB-backed endpoints degrade to "unavailable" JSON instead of
+erroring, and /status falls back to an RA greeting probe.
 """
+import base64
+import hashlib
+import hmac
 import json
+import os
 import re
+import secrets
+import shutil
 import socket
+import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "register_config.json").read_text(encoding="utf-8"))
+SERVER_ROOT = (HERE / ".." / "..").resolve()  # Extras/Register -> server root
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -27,33 +55,62 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # spaces cannot round-trip through RA. Reject them up front.
 PASSWORD_RE = re.compile(r"^\S{6,32}$")
 
-_attempts = {}  # ip -> [timestamps]
+_attempts = {}  # (bucket, ip) -> [timestamps]
+_attempts_lock = threading.Lock()
 RATE_LIMIT = int(CONFIG.get("rate_limit_per_hour", 5))
+LOGIN_RATE_LIMIT = int(CONFIG.get("login_rate_limit_per_hour", 20))
+TOKEN_TTL = int(CONFIG.get("token_ttl_seconds", 7 * 24 * 3600))
+
+_cache = {}  # key -> (expires_at, payload)
+_cache_lock = threading.Lock()
 
 
-def rate_limited(ip):
+def rate_limited(bucket, ip, limit):
     now = time.time()
-    hits = [t for t in _attempts.get(ip, []) if now - t < 3600]
-    _attempts[ip] = hits
-    return len(hits) >= RATE_LIMIT
+    with _attempts_lock:
+        hits = [t for t in _attempts.get((bucket, ip), []) if now - t < 3600]
+        _attempts[(bucket, ip)] = hits
+        return len(hits) >= limit
 
 
-def record_attempt(ip):
-    _attempts.setdefault(ip, []).append(time.time())
+def record_attempt(bucket, ip):
+    with _attempts_lock:
+        _attempts.setdefault((bucket, ip), []).append(time.time())
 
 
-def ra_create_account(username, password, email):
-    """Returns (ok, message). Talks to the worldserver RA console."""
+def cached(key, ttl, producer):
+    now = time.time()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > now:
+            return hit[1]
+    payload = producer()
+    with _cache_lock:
+        _cache[key] = (now + ttl, payload)
+    return payload
+
+
+# ---------------------------------------------------------------- RA ----
+def _repack():
     repack_path = Path(CONFIG["repack_json"])
     if not repack_path.is_absolute():
         repack_path = HERE / repack_path
-    repack = json.loads(repack_path.read_text(encoding="utf-8"))
+    return json.loads(repack_path.read_text(encoding="utf-8"))
+
+
+def ra_command(cmd, timeout=10):
+    """Run one RA console command, return its output text.
+
+    CRLF line endings are required: with bare LF this fork's RA silently
+    never completes the login handshake (verified live 2026-12-22).
+    """
+    repack = _repack()
     host = CONFIG.get("ra_host", "127.0.0.1")
     port = int(repack.get("raPort", 3443))
-    with socket.create_connection((host, port), timeout=10) as sock:
-        def read_until(markers, timeout=10):
+    with socket.create_connection((host, port), timeout=timeout) as sock:
+        def read_until(markers, wait=timeout):
             # Prompts have no trailing newline, so read raw chunks.
-            sock.settimeout(timeout)
+            sock.settimeout(wait)
             buf = b""
             try:
                 while not any(m in buf for m in markers):
@@ -69,12 +126,17 @@ def ra_create_account(username, password, email):
         sock.sendall((repack["raUsername"] + "\r\n").encode())
         read_until([b"Password:"])
         sock.sendall((repack["raPassword"] + "\r\n").encode())
-        read_until([b"AC>", b">"], timeout=5)  # prompt after login
-        cmd = f"account create {username} {password}"
-        if email:
-            cmd += f" {email}"
+        read_until([b"AC>", b">"], wait=5)  # prompt after login
         sock.sendall((cmd + "\r\n").encode())
-        text = read_until([b"AC>"], timeout=5)
+        return read_until([b"AC>"], wait=5)
+
+
+def ra_create_account(username, password, email):
+    """Returns (ok, message)."""
+    cmd = f"account create {username} {password}"
+    if email:
+        cmd += f" {email}"
+    text = ra_command(cmd)
     low = text.lower()
     if "account created" in low:
         return True, "Account created. You can log in to the game now."
@@ -85,14 +147,506 @@ def ra_create_account(username, password, email):
     return False, "The server did not confirm creation. Try again, or ask an admin."
 
 
+def ra_set_password(username, new_password):
+    """account set password <user> <pass> <pass> (AzerothCore syntax)."""
+    text = ra_command(f"account set password {username} {new_password} {new_password}")
+    low = text.lower()
+    if "password" in low and ("changed" in low or "set" in low or "updated" in low):
+        return True, "Password changed. Use the new password in game and on this site."
+    if "not exist" in low or "invalid" in low or "usage" in low:
+        return False, "The server rejected the password change."
+    # Some forks reply tersely; treat a clean prompt with no error words as ok
+    # only if something came back at all.
+    if text.strip() and "error" not in low:
+        return True, "Password changed. Use the new password in game and on this site."
+    return False, "The server did not confirm the password change."
+
+
+def ra_online():
+    """True if the RA console answers with its greeting."""
+    try:
+        repack = _repack()
+        host = CONFIG.get("ra_host", "127.0.0.1")
+        port = int(repack.get("raPort", 3443))
+        with socket.create_connection((host, port), timeout=3) as sock:
+            sock.settimeout(3)
+            data = sock.recv(4096)
+            return b"Username:" in data
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------- DB ----
+class DbUnavailable(Exception):
+    pass
+
+
+_db_conf_cache = {"value": None, "checked": 0.0}
+_mysql_exe_cache = {"value": None, "checked": False}
+
+
+def _parse_conn_string(value):
+    """AzerothCore: "host;port;user;password;database" (port optional)."""
+    parts = [p.strip() for p in str(value).strip().strip('"').split(";")]
+    if len(parts) == 5:
+        host, port, user, password, db = parts
+    elif len(parts) == 4:
+        host, user, password, db = parts
+        port = "3306"
+    else:
+        return None
+    if not host or not user or not db:
+        return None
+    try:
+        port = int(port)
+    except ValueError:
+        port = 3306
+    return {"host": host, "port": port, "user": user,
+            "password": password, "db": db}
+
+
+def _db_conf_from_worldserver_conf():
+    candidates = [
+        SERVER_ROOT / "Core" / "configs" / "worldserver.conf",
+        SERVER_ROOT / "Core" / "configs" / "authserver.conf",
+    ]
+    found = {}
+    for path in candidates:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for key, label in (("LoginDatabaseInfo", "auth"),
+                           ("CharacterDatabaseInfo", "characters"),
+                           ("WorldDatabaseInfo", "world")):
+            if label in found:
+                continue
+            m = re.search(rf"^\s*{key}\s*=\s*\"([^\"]*)\"", text, re.M)
+            if m:
+                parsed = _parse_conn_string(m.group(1))
+                if parsed:
+                    found[label] = parsed
+    return found
+
+
+def _walk_json(obj, path=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _walk_json(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _walk_json(v, f"{path}[{i}]")
+    else:
+        yield path, obj
+
+
+def _db_conf_from_database_json():
+    """Best-effort parse of Settings/database.json (structure unknown)."""
+    path = SERVER_ROOT / "Settings" / "database.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    flat = dict(_walk_json(data))
+
+    def pick(*needles):
+        for k, v in flat.items():
+            lk = k.lower()
+            if any(n in lk for n in needles) and isinstance(v, (str, int)):
+                return v
+        return None
+
+    host = pick("host", "server", "address") or "127.0.0.1"
+    port = pick("mysqlport", "dbport", "port") or 3308
+    user = pick("user", "username", "login")
+    password = pick("password", "passwd", "pwd")
+    if not user:
+        return {}
+    found = {}
+    for label, needles in (("auth", ("auth", "login", "account")),
+                           ("characters", ("character", "char")),
+                           ("world", ("world",))):
+        db = None
+        for k, v in flat.items():
+            lk = k.lower()
+            if isinstance(v, str) and any(n in lk for n in needles) \
+                    and any(w in lk for w in ("db", "database", "name", "schema")):
+                db = v
+                break
+        if db:
+            found[label] = {"host": str(host), "port": int(port),
+                            "user": str(user),
+                            "password": str(password or ""), "db": db}
+    # A single shared credential set with conventional DB names is common.
+    if not found:
+        for label, db in (("auth", "acore_auth"),
+                          ("characters", "acore_characters"),
+                          ("world", "acore_world")):
+            found[label] = {"host": str(host), "port": int(port),
+                            "user": str(user),
+                            "password": str(password or ""), "db": db}
+    return found
+
+
+def db_conf():
+    now = time.time()
+    if _db_conf_cache["value"] is not None and now - _db_conf_cache["checked"] < 300:
+        return _db_conf_cache["value"]
+    conf = _db_conf_from_worldserver_conf()
+    if "auth" not in conf or "characters" not in conf:
+        fallback = _db_conf_from_database_json()
+        for k, v in fallback.items():
+            conf.setdefault(k, v)
+    _db_conf_cache.update(value=conf, checked=now)
+    return conf
+
+
+def mysql_exe():
+    if _mysql_exe_cache["checked"]:
+        return _mysql_exe_cache["value"]
+    _mysql_exe_cache["checked"] = True
+    configured = CONFIG.get("mysql_exe")
+    if configured and Path(configured).exists():
+        _mysql_exe_cache["value"] = configured
+        return configured
+    search_roots = [SERVER_ROOT / "mysql", SERVER_ROOT]
+    for root in search_roots:
+        if not root.exists():
+            continue
+        try:
+            for hit in root.rglob("mysql.exe"):
+                _mysql_exe_cache["value"] = str(hit)
+                return str(hit)
+        except OSError:
+            continue
+    found = shutil.which("mysql")
+    _mysql_exe_cache["value"] = found
+    return found
+
+
+# Test hook: tests replace this with a fake query function.
+QUERY_FN = None
+
+
+def db_query(label, sql):
+    """Run a read-only SELECT, return list of row tuples (strings/None)."""
+    if QUERY_FN is not None:
+        return QUERY_FN(label, sql)
+    conf = db_conf().get(label)
+    exe = mysql_exe()
+    if not conf or not exe:
+        raise DbUnavailable(f"no {label} DB config/client")
+    env = dict(os.environ)
+    env["MYSQL_PWD"] = conf["password"]
+    cmd = [exe, "--batch", "--raw", "--skip-column-names",
+           "-h", conf["host"], "-P", str(conf["port"]),
+           "-u", conf["user"], conf["db"], "-e", sql]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=8, env=env)
+    except Exception as exc:
+        raise DbUnavailable(str(exc))
+    if proc.returncode != 0:
+        # Never include stderr verbatim in responses; log a trimmed hint.
+        print(f"DB query failed ({label}): {proc.stderr.strip()[:200]}",
+              file=sys.stderr)
+        raise DbUnavailable("query failed")
+    rows = []
+    for line in proc.stdout.splitlines():
+        rows.append(tuple(None if c == "NULL" else c
+                          for c in line.split("\t")))
+    return rows
+
+
+# ------------------------------------------------------- game data ----
+RACES = {1: ("Human", "Alliance"), 2: ("Orc", "Horde"),
+         3: ("Dwarf", "Alliance"), 4: ("Night Elf", "Alliance"),
+         5: ("Undead", "Horde"), 6: ("Tauren", "Horde"),
+         7: ("Gnome", "Alliance"), 8: ("Troll", "Horde"),
+         10: ("Blood Elf", "Horde"), 11: ("Draenei", "Alliance")}
+CLASSES = {1: "Warrior", 2: "Paladin", 3: "Hunter", 4: "Rogue",
+           5: "Priest", 6: "Death Knight", 7: "Shaman", 8: "Mage",
+           9: "Warlock", 11: "Druid"}
+ZONES = {
+    1: "Dun Morogh", 3: "Badlands", 4: "Blasted Lands", 8: "Swamp of Sorrows",
+    10: "Duskwood", 11: "Wetlands", 12: "Elwynn Forest", 14: "Durotar",
+    15: "Dustwallow Marsh", 16: "Azshara", 17: "The Barrens",
+    28: "Western Plaguelands", 33: "Stranglethorn Vale", 36: "Alterac Mountains",
+    38: "Loch Modan", 40: "Westfall", 41: "Deadwind Pass", 44: "Redridge Mountains",
+    45: "Arathi Highlands", 46: "Burning Steppes", 47: "The Hinterlands",
+    51: "Searing Gorge", 85: "Tirisfal Glades", 130: "Silverpine Forest",
+    139: "Eastern Plaguelands", 141: "Teldrassil", 148: "Darkshore",
+    151: "Ironforge", 153: "Stormwind City", 163: "Orgrimmar",
+    215: "Mulgore", 267: "Hillsbrad Foothills", 331: "Ashenvale",
+    357: "Feralas", 361: "Felwood", 400: "Thousand Needles",
+    405: "Desolace", 406: "Stonetalon Mountains", 440: "Tanaris",
+    490: "Un'Goro Crater", 493: "Moonglade", 618: "Winterspring",
+    1377: "Silithus", 1497: "Undercity", 1519: "Stormwind City",
+    1537: "Ironforge", 1637: "Orgrimmar", 1638: "Thunder Bluff",
+    1657: "Darnassus", 2597: "Alterac Valley", 3277: "Warsong Gulch",
+    3358: "Arathi Basin", 3430: "Eversong Woods", 3433: "Ghostlands",
+    3483: "Hellfire Peninsula", 3487: "Silvermoon City",
+    3518: "Nagrand", 3519: "Terokkar Forest", 3520: "Shadowmoon Valley",
+    3521: "Zangarmarsh", 3522: "Blade's Edge Mountains",
+    3523: "Netherstorm", 3524: "Azuremyst Isle", 3525: "Bloodmyst Isle",
+    3557: "The Exodar", 3703: "Shattrath City",
+    3537: "Borean Tundra", 65: "Dragonblight", 66: "Zul'Drak",
+    67: "The Storm Peaks", 210: "Icecrown", 394: "Grizzly Hills",
+    495: "Howling Fjord", 2817: "Crystalsong Forest", 3711: "Sholazar Basin",
+    4197: "Wintergrasp", 4395: "Dalaran", 4742: "Hrothgar's Landing",
+    4809: "Halls of Reflection", 4812: "Icecrown Citadel",
+    4813: "Pit of Saron", 4820: "Forge of Souls",
+}
+
+
+def race_info(race_id):
+    try:
+        return RACES.get(int(race_id), (f"Race {race_id}", "Unknown"))
+    except (TypeError, ValueError):
+        return ("Unknown", "Unknown")
+
+
+def class_name(class_id):
+    try:
+        return CLASSES.get(int(class_id), f"Class {class_id}")
+    except (TypeError, ValueError):
+        return "Unknown"
+
+
+def zone_name(zone_id):
+    try:
+        return ZONES.get(int(zone_id), f"Zone {zone_id}")
+    except (TypeError, ValueError):
+        return "Unknown"
+
+
+def _int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def character_row(row):
+    """(name, race, class, level, zone, guild) -> public dict."""
+    name, race, cls, level, zone, guild = (list(row) + [None] * 6)[:6]
+    race_name, faction = race_info(race)
+    return {"name": name, "level": _int(level), "class": class_name(cls),
+            "race": race_name, "faction": faction,
+            "zone": zone_name(zone), "guild": guild}
+
+
+# ------------------------------------------------------------- SRP6 ----
+SRP_N = int("894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7", 16)
+SRP_G = 7
+
+
+def srp_verifier(username, password, salt):
+    h1 = hashlib.sha1(f"{username.upper()}:{password.upper()}".encode()).digest()
+    h2 = hashlib.sha1(salt + h1).digest()
+    verifier = pow(SRP_G, int.from_bytes(h2, "little"), SRP_N)
+    return verifier.to_bytes(32, "little")
+
+
+def verify_password(username, password):
+    """Return account dict {id, username} or None. Raises DbUnavailable."""
+    rows = db_query("auth",
+                    "SELECT id, username, HEX(salt), HEX(verifier) "
+                    f"FROM account WHERE username = '{username}' LIMIT 1")
+    if not rows:
+        return None
+    acct_id, acct_name, salt_hex, verifier_hex = rows[0]
+    try:
+        salt = bytes.fromhex(salt_hex or "")
+        expected = bytes.fromhex(verifier_hex or "")
+    except ValueError:
+        return None
+    if len(salt) != 32 or len(expected) != 32:
+        return None
+    candidate = srp_verifier(acct_name, password, salt)
+    if not hmac.compare_digest(candidate, expected):
+        return None
+    return {"id": _int(acct_id), "username": acct_name}
+
+
+# ----------------------------------------------------------- tokens ----
+def _session_secret():
+    configured = CONFIG.get("session_secret")
+    if configured:
+        return str(configured).encode()
+    path = HERE / ".session_secret"
+    try:
+        existing = path.read_text(encoding="utf-8").strip()
+        if len(existing) >= 32:
+            return existing.encode()
+    except OSError:
+        pass
+    secret = secrets.token_hex(32)
+    path.write_text(secret, encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return secret.encode()
+
+
+def _b64(raw):
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def make_token(account):
+    payload = {"uid": account["id"], "un": account["username"],
+               "exp": int(time.time()) + TOKEN_TTL}
+    body = _b64(json.dumps(payload, separators=(",", ":")).encode())
+    sig = _b64(hmac.new(_session_secret(), body.encode(),
+                        hashlib.sha256).digest())
+    return f"{body}.{sig}"
+
+
+def read_token(token):
+    try:
+        body, sig = token.split(".", 1)
+        expected = _b64(hmac.new(_session_secret(), body.encode(),
+                                 hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, expected):
+            return None
+        padded = body + "=" * (-len(body) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded))
+        if int(payload.get("exp", 0)) < time.time():
+            return None
+        return {"id": _int(payload.get("uid")), "username": payload.get("un")}
+    except Exception:
+        return None
+
+
+# -------------------------------------------------------- endpoints ----
+def status_payload():
+    online = ra_online()
+    payload = {"ok": True, "online": online, "players_online": None,
+               "alliance_online": None, "horde_online": None,
+               "accounts": None, "characters": None, "uptime_seconds": None}
+    try:
+        rows = db_query("characters",
+                        "SELECT race FROM characters WHERE online = 1")
+        alliance = horde = 0
+        for (race,) in rows:
+            _, faction = race_info(race)
+            if faction == "Alliance":
+                alliance += 1
+            elif faction == "Horde":
+                horde += 1
+        payload.update(players_online=len(rows),
+                       alliance_online=alliance, horde_online=horde)
+        total = db_query("characters", "SELECT COUNT(*) FROM characters")
+        if total:
+            payload["characters"] = _int(total[0][0])
+    except DbUnavailable:
+        pass
+    try:
+        total = db_query("auth", "SELECT COUNT(*) FROM account")
+        if total:
+            payload["accounts"] = _int(total[0][0])
+    except DbUnavailable:
+        pass
+    if not online:
+        payload["players_online"] = None
+        payload["alliance_online"] = None
+        payload["horde_online"] = None
+    return payload
+
+
+def online_payload():
+    try:
+        rows = db_query(
+            "characters",
+            "SELECT c.name, c.race, c.class, c.level, c.zone, g.name "
+            "FROM characters c "
+            "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+            "LEFT JOIN guild g ON g.guildid = gm.guildid "
+            "WHERE c.online = 1 ORDER BY c.level DESC, c.name ASC LIMIT 500")
+    except DbUnavailable:
+        return {"ok": False, "available": False, "players": [],
+                "message": "Online list unavailable right now."}
+    return {"ok": True, "available": True,
+            "players": [character_row(r) for r in rows]}
+
+
+LEADERBOARDS = {
+    "level": ("Level",
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.level "
+              "FROM characters c "
+              "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+              "LEFT JOIN guild g ON g.guildid = gm.guildid "
+              "ORDER BY c.level DESC, c.totaltime DESC LIMIT 10"),
+    "honor": ("Honor kills",
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.totalKills "
+              "FROM characters c "
+              "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+              "LEFT JOIN guild g ON g.guildid = gm.guildid "
+              "ORDER BY c.totalKills DESC LIMIT 10"),
+    "arena": ("Arena rating",
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, "
+              "MAX(atm.personalRating) "
+              "FROM arena_team_member atm "
+              "JOIN characters c ON c.guid = atm.guid "
+              "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+              "LEFT JOIN guild g ON g.guildid = gm.guildid "
+              "GROUP BY c.guid, c.name, c.race, c.class, c.level, c.zone, g.name "
+              "ORDER BY MAX(atm.personalRating) DESC LIMIT 10"),
+    "gold": ("Gold",
+             "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, "
+             "FLOOR(c.money / 10000) "
+             "FROM characters c "
+             "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+             "LEFT JOIN guild g ON g.guildid = gm.guildid "
+             "ORDER BY c.money DESC LIMIT 10"),
+}
+
+
+def leaderboard_payload(kind):
+    unit, sql = LEADERBOARDS[kind]
+    try:
+        rows = db_query("characters", sql)
+    except DbUnavailable:
+        return {"ok": False, "available": False, "type": kind, "unit": unit,
+                "rows": [], "message": "Leaderboard unavailable right now."}
+    out = []
+    for row in rows:
+        entry = character_row(row[:6])
+        entry["value"] = _int(row[6]) if len(row) > 6 else 0
+        out.append(entry)
+    return {"ok": True, "available": True, "type": kind, "unit": unit,
+            "rows": out}
+
+
+def account_characters(account_id):
+    rows = db_query(
+        "characters",
+        "SELECT name, race, class, level, zone, money, totaltime, online, "
+        "logout_time FROM characters "
+        f"WHERE account = {int(account_id)} ORDER BY level DESC, name ASC")
+    chars = []
+    for name, race, cls, level, zone, money, totaltime, online, logout in rows:
+        race_name, faction = race_info(race)
+        chars.append({
+            "name": name, "level": _int(level), "class": class_name(cls),
+            "race": race_name, "faction": faction, "zone": zone_name(zone),
+            "gold": _int(money) // 10000, "played_seconds": _int(totaltime),
+            "online": bool(_int(online)), "logout_time": _int(logout) or None,
+        })
+    return chars
+
+
+# ------------------------------------------------------------ HTTP ----
 class Handler(BaseHTTPRequestHandler):
     def _cors(self):
         origin = self.headers.get("Origin", "")
         allowed = CONFIG.get("allowed_origins", [])
         if origin in allowed:
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers",
+                             "Content-Type, Authorization")
 
     def _json(self, code, payload):
         body = json.dumps(payload).encode()
@@ -103,20 +657,68 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _body(self):
+        length = int(self.headers.get("Content-Length", 0))
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def _ip(self):
+        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+
+    def _account(self):
+        auth = self.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            return read_token(auth[7:].strip())
+        return None
+
     def do_OPTIONS(self):
         self.send_response(204)
         self._cors()
         self.end_headers()
 
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path == "/status":
+            return self._json(200, cached("status", 30, status_payload))
+        if path == "/online":
+            return self._json(200, cached("online", 45, online_payload))
+        if path == "/leaderboard":
+            kind = (parse_qs(parsed.query).get("type") or ["level"])[0]
+            if kind not in LEADERBOARDS:
+                return self._json(400, {"ok": False,
+                                        "message": "Unknown leaderboard type."})
+            return self._json(200, cached(f"lb:{kind}", 60,
+                                          lambda: leaderboard_payload(kind)))
+        if path == "/account/characters":
+            account = self._account()
+            if not account:
+                return self._json(401, {"ok": False,
+                                        "message": "Log in first."})
+            try:
+                chars = account_characters(account["id"])
+            except DbUnavailable:
+                return self._json(503, {"ok": False,
+                                        "message": "Character list unavailable right now."})
+            return self._json(200, {"ok": True, "username": account["username"],
+                                    "characters": chars})
+        return self._json(404, {"ok": False, "message": "Not found."})
+
     def do_POST(self):
-        if self.path != "/register":
-            return self._json(404, {"ok": False, "message": "Not found."})
-        ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
-        if rate_limited(ip):
+        path = urlparse(self.path).path
+        if path == "/register":
+            return self._register()
+        if path == "/login":
+            return self._login()
+        if path == "/account/password":
+            return self._change_password()
+        return self._json(404, {"ok": False, "message": "Not found."})
+
+    def _register(self):
+        ip = self._ip()
+        if rate_limited("register", ip, RATE_LIMIT):
             return self._json(429, {"ok": False, "message": "Too many attempts. Try again later."})
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            data = json.loads(self.rfile.read(length) or b"{}")
+            data = self._body()
         except Exception:
             return self._json(400, {"ok": False, "message": "Bad request."})
 
@@ -138,12 +740,70 @@ class Handler(BaseHTTPRequestHandler):
         if email and not EMAIL_RE.match(email):
             return self._json(400, {"ok": False, "message": "That email does not look valid."})
 
-        record_attempt(ip)
+        record_attempt("register", ip)
         try:
             ok, message = ra_create_account(username, password, email)
         except Exception as exc:  # server down, RA unreachable, etc.
             print(f"RA error: {exc}", file=sys.stderr)
             return self._json(503, {"ok": False, "message": "Registration is unavailable right now (server offline?)."})
+        return self._json(200 if ok else 400, {"ok": ok, "message": message})
+
+    def _login(self):
+        ip = self._ip()
+        if rate_limited("login", ip, LOGIN_RATE_LIMIT):
+            return self._json(429, {"ok": False, "message": "Too many login attempts. Try again later."})
+        try:
+            data = self._body()
+        except Exception:
+            return self._json(400, {"ok": False, "message": "Bad request."})
+        username = str(data.get("username", "")).strip()
+        password = str(data.get("password", ""))
+        if not USERNAME_RE.match(username) or not password:
+            return self._json(400, {"ok": False,
+                                    "message": "Invalid username or password."})
+        record_attempt("login", ip)
+        try:
+            account = verify_password(username, password)
+        except DbUnavailable:
+            return self._json(503, {"ok": False,
+                                    "message": "Login is unavailable right now (server offline?)."})
+        if not account:
+            return self._json(401, {"ok": False,
+                                    "message": "Invalid username or password."})
+        return self._json(200, {"ok": True, "username": account["username"],
+                                "token": make_token(account)})
+
+    def _change_password(self):
+        account = self._account()
+        if not account:
+            return self._json(401, {"ok": False, "message": "Log in first."})
+        ip = self._ip()
+        if rate_limited("password", ip, LOGIN_RATE_LIMIT):
+            return self._json(429, {"ok": False, "message": "Too many attempts. Try again later."})
+        try:
+            data = self._body()
+        except Exception:
+            return self._json(400, {"ok": False, "message": "Bad request."})
+        current = str(data.get("current", ""))
+        new = str(data.get("new", ""))
+        if not PASSWORD_RE.match(new):
+            return self._json(400, {"ok": False,
+                                    "message": "New password must be 6-32 characters, no spaces."})
+        record_attempt("password", ip)
+        try:
+            verified = verify_password(account["username"], current)
+        except DbUnavailable:
+            return self._json(503, {"ok": False,
+                                    "message": "Password change is unavailable right now."})
+        if not verified:
+            return self._json(401, {"ok": False,
+                                    "message": "Current password is incorrect."})
+        try:
+            ok, message = ra_set_password(account["username"], new)
+        except Exception as exc:
+            print(f"RA error: {exc}", file=sys.stderr)
+            return self._json(503, {"ok": False,
+                                    "message": "Password change is unavailable right now (server offline?)."})
         return self._json(200 if ok else 400, {"ok": ok, "message": message})
 
     def log_message(self, fmt, *args):
@@ -152,5 +812,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(CONFIG.get("listen_port", 8765))
-    print(f"Registration API on 127.0.0.1:{port} (expose via tunnel, not directly)")
+    print(f"Descension API on 127.0.0.1:{port} (expose via tunnel, not directly)")
+    print(f"  mysql client: {mysql_exe() or 'NOT FOUND - DB endpoints unavailable'}")
+    conf = db_conf()
+    print(f"  DB config: {', '.join(sorted(conf)) or 'NOT FOUND'}")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
