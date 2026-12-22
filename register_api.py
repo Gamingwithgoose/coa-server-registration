@@ -359,11 +359,28 @@ def db_query(label, sql):
 
 
 # ------------------------------------------------------- game data ----
+# Custom races from ChrRaces.dbc; factions for 12+ are best-guess.
 RACES = {1: ("Human", "Alliance"), 2: ("Orc", "Horde"),
          3: ("Dwarf", "Alliance"), 4: ("Night Elf", "Alliance"),
          5: ("Undead", "Horde"), 6: ("Tauren", "Horde"),
          7: ("Gnome", "Alliance"), 8: ("Troll", "Horde"),
-         10: ("Blood Elf", "Horde"), 11: ("Draenei", "Alliance")}
+         9: ("Goblin", "Horde"), 10: ("Blood Elf", "Horde"),
+         11: ("Draenei", "Alliance"), 12: ("Zandalari Troll", "Horde"),
+         13: ("Worgen", "Alliance"), 16: ("Kul Tiran", "Alliance"),
+         19: ("Vulpera", "Horde"), 20: ("Pandaren", "Alliance"),
+         33: ("Thin Human", "Alliance"), 34: ("Fel Orc", "Horde"),
+         35: ("Naga", "Horde"), 36: ("Broken", "Alliance"),
+         37: ("Skeleton", "Horde"), 38: ("Vrykul", "Alliance"),
+         39: ("Tuskarr", "Alliance"), 40: ("Forest Troll", "Horde"),
+         41: ("Taunka", "Horde"), 42: ("Northrend Skeleton", "Horde"),
+         43: ("Ice Troll", "Horde"), 44: ("Drakkari Troll", "Horde"),
+         45: ("Leper Troll", "Horde"), 46: ("Troglodyte", "Horde"),
+         51: ("Human", "Alliance"), 52: ("Orc", "Horde"),
+         53: ("Dwarf", "Alliance"), 54: ("Night Elf", "Alliance"),
+         55: ("Undead", "Horde"), 56: ("Tauren", "Horde"),
+         57: ("Gnome", "Alliance"), 58: ("Troll", "Horde"),
+         60: ("Blood Elf", "Horde"), 61: ("Draenei", "Alliance"),
+         62: ("Earthen", "Alliance"), 63: ("Human Cultist", "Horde")}
 # CoA custom classes 12-32 from ChrClasses.dbc (display names).
 CLASSES = {1: "Warrior", 2: "Paladin", 3: "Hunter", 4: "Rogue",
            5: "Priest", 6: "Death Knight", 7: "Shaman", 8: "Mage",
