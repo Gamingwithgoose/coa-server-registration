@@ -75,6 +75,7 @@ def ra_create_account(username, password, email):
             cmd += f" {email}"
         sock.sendall((cmd + "\n").encode())
         text = read_until([b"AC>"], timeout=5)
+        print(f"RA response: {text!r}", file=sys.stderr)
     low = text.lower()
     if "account created" in low:
         return True, "Account created. You can log in to the game now."
