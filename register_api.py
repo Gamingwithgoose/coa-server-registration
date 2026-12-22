@@ -360,7 +360,7 @@ def db_query(label, sql):
 
 # ------------------------------------------------------- game data ----
 # Race names from Data/dbc_races/ChrRaces.dbc (2026-12-22 update);
-# factions for custom races are best-guess.
+# factions confirmed from character-creation screen; unlisted races best-guess.
 RACES = {
          1: ("Human", "Alliance"), 2: ("Orc", "Horde"), 3: ("Dwarf", "Alliance"),
          4: ("Night Elf", "Alliance"), 5: ("Undead", "Horde"), 6: ("Tauren", "Horde"),
@@ -371,7 +371,7 @@ RACES = {
          19: ("Vulpera", "Horde"), 20: ("Pandaren", "Alliance"), 21: ("Naga", "Horde"),
          22: ("Broken", "Alliance"), 23: ("Fel Orc", "Horde"), 24: ("Forest Troll", "Horde"),
          25: ("Ice Troll", "Horde"), 26: ("Skeleton", "Horde"), 27: ("Earthen", "Alliance"),
-         28: ("Drakkari Troll", "Horde"), 29: ("Pandaren", "Alliance"), 30: ("Murloc", "Horde"),
+         28: ("Drakkari Troll", "Horde"), 29: ("Pandaren", "Alliance"), 30: ("Murloc", "Alliance"),
          31: ("Murloc", "Horde"), 32: ("Forgotten", "Horde"), 33: ("Forgotten", "Horde"),
          34: ("Fel Orc", "Horde"), 35: ("Naga", "Horde"), 36: ("Broken", "Alliance"),
          37: ("Skeleton", "Horde"), 38: ("Vrykul", "Alliance"), 39: ("Tuskarr", "Alliance"),
@@ -381,14 +381,14 @@ RACES = {
          49: ('Mag\'har Orc', "Horde"), 50: ("Furbolg", "Alliance"), 51: ("Undead Gnome", "Horde"),
          52: ("Orc", "Horde"), 53: ("Ogre", "Horde"), 54: ("Dracthyr", "Alliance"),
          55: ("Eredar", "Horde"), 56: ("Harpy", "Horde"), 57: ("Alpha Goblin", "Horde"),
-         58: ("Dracthyr", "Alliance"), 59: ("Void Elf", "Alliance"), 60: ("Illidari Blood Elf", "Horde"),
+         58: ("Dracthyr", "Horde"), 59: ("Void Elf", "Alliance"), 60: ("Illidari Blood Elf", "Horde"),
          61: ("Illidari Night Elf", "Alliance"), 62: ("Lightforged Draenei", "Alliance"), 63: ("Nightborne", "Horde"),
          65: ("Test Race", "Alliance"), 66: ("Highmountain Tauren", "Horde"), 67: ("Mechagnome", "Alliance"),
          68: ("Earthen", "Alliance"), 69: ("Earthen", "Horde"), 70: ("Haranir", "Alliance"),
          71: ("Haranir", "Horde"), 72: ("Windshaper Skyborne", "Alliance"), 74: ("Vulpera", "Horde"),
          75: ("Centaur", "Alliance"), 77: ("High Order Skyborne", "Alliance"), 78: ("Jinyu", "Alliance"),
          79: ("Arakkoa", "Alliance"), 80: ("Darkfallen", "Horde"), 81: ("Darkfallen", "Horde"),
-         82: ("Sethrak", "Horde"), 83: ("Gnoll", "Horde"), 85: ("Two-Headed Ogre", "Horde"),
+         82: ("Sethrak", "Alliance"), 83: ("Gnoll", "Horde"), 85: ("Two-Headed Ogre", "Horde"),
          86: ("Sureki", "Alliance"), 87: ("Faceless One", "Alliance"), 88: ("Qiraji", "Alliance"),
          89: ("Dreadlord", "Alliance"), 90: ("Banshee", "Horde"), 91: ("Titan", "Alliance"),
          92: ("Wretched", "Alliance"), 93: ("Fungarian", "Alliance"), 94: ("Snagtooth", "Alliance"),
