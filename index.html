@@ -621,8 +621,27 @@ function apiFetch(path, opts) {
 var CLASS_COLORS = {"Death Knight": "#c41e3a", "Druid": "#ff7c0a", "Hunter": "#aad372",
   "Mage": "#3fc7eb", "Paladin": "#f48cba", "Priest": "#e8e8e8", "Rogue": "#c9a227",
   "Shaman": "#0070dd", "Warlock": "#8788ee", "Warrior": "#c69b6d"};
-function portrait(name, cls) {
+var RACE_ICONS = {"Human":"human","Orc":"orc","Dwarf":"dwarf","Night Elf":"nightelf",
+  "Undead":"scourge","Tauren":"tauren","Gnome":"gnome","Troll":"troll","Goblin":"goblin",
+  "Blood Elf":"bloodelf","Draenei":"draenei","Zandalari Troll":"zandalaritroll",
+  "Worgen":"worgen","Kul Tiran":"kultiran","Vulpera":"vulpera","Pandaren":"pandaren",
+  "Thin Human":"human","Fel Orc":"orc","Naga":"nightelf","Broken":"draenei",
+  "Skeleton":"scourge","Vrykul":"human","Tuskarr":"tauren","Forest Troll":"troll",
+  "Taunka":"tauren","Northrend Skeleton":"scourge","Ice Troll":"troll",
+  "Drakkari Troll":"zandalaritroll","Leper Troll":"troll","Troglodyte":"dwarf",
+  "Earthen":"dwarf","Human Cultist":"human"};
+function portrait(name, cls, race, gender) {
   var c = CLASS_COLORS[cls] || "#5ec8e6";
+  var icon = RACE_ICONS[race];
+  if (icon) {
+    var url = "https://wow.zamimg.com/images/wow/icons/large/race_" + icon +
+      "_" + (gender === "female" ? "female" : "male") + ".jpg";
+    return '<span class="portrait" style="background:#111;overflow:hidden;padding:0">' +
+      '<img src="' + url + '" alt="' + esc(race || "") + '" loading="lazy" ' +
+      'style="width:100%;height:100%;object-fit:cover;display:block" ' +
+      'onerror="this.parentNode.textContent=\'' +
+      esc(String(name || "?").charAt(0).toUpperCase()) + '\'"></span>';
+  }
   return '<span class="portrait" style="background:linear-gradient(150deg,' + c + "," + c + '88)">' +
     esc(String(name || "?").charAt(0).toUpperCase()) + "</span>";
 }
@@ -705,7 +724,7 @@ function renderPlayers() {
   var html = '<div class="row head"><span>Character</span><span>Level</span><span>Zone</span><span>Guild</span><span style="text-align:right">Faction</span></div>';
   if (!list.length) html += '<div class="empty">No heroes match that search. Try another name or zone.</div>';
   list.forEach(function (p) {
-    html += '<div class="row"><span class="who">' + portrait(p.name, p.class) +
+    html += '<div class="row"><span class="who">' + portrait(p.name, p.class, p.race, p.gender) +
       '<span><span class="name">' + esc(p.name) + '</span><br><span class="cls" style="color:' +
       (CLASS_COLORS[p.class] || "#aaa") + '">' + esc(p.class) + " · " + esc(p.race) + "</span></span></span>" +
       '<span class="lvl">' + esc(p.level) + '</span><span class="zone">' + esc(p.zone) +
@@ -751,14 +770,14 @@ function renderLB(kind, d) {
   var pod = "", rest = "";
   rows.slice(0, 3).forEach(function (r, i) {
     pod += '<div class="panel pod"><div class="rank">' + ["I", "II", "III"][i] + "</div>" +
-      portrait(r.name, r.class) + "<h3>" + esc(r.name) + '</h3><div class="cls" style="color:' +
+      portrait(r.name, r.class, r.race, r.gender) + "<h3>" + esc(r.name) + '</h3><div class="cls" style="color:' +
       (CLASS_COLORS[r.class] || "#aaa") + '">' + esc(r.class) + "</div>" +
       '<div style="margin-top:8px">' + badge(r.faction) + "</div>" +
       '<div class="score">' + fmt(r.value) + "<small>" + esc(unit) + "</small></div></div>";
   });
   rows.slice(3).forEach(function (r, i) {
     rest += '<div class="row lb-row"><span class="pos">' + (i + 4) + "</span>" +
-      '<span class="who">' + portrait(r.name, r.class) +
+      '<span class="who">' + portrait(r.name, r.class, r.race, r.gender) +
       '<span><span class="name">' + esc(r.name) + '</span><br><span class="cls" style="color:' +
       (CLASS_COLORS[r.class] || "#aaa") + '">' + esc(r.class) + "</span></span></span>" +
       '<span class="guild">' + badge(r.faction) + '</span><span class="val">' +
@@ -906,7 +925,7 @@ function loadCharacters() {
       var seen = c.online ? "Online now"
         : (c.logout_time ? "Last seen " + new Date(c.logout_time * 1000).toLocaleDateString()
                          : "Not played yet");
-      return '<div class="panel char-card"><div class="top">' + portrait(c.name, c.class) +
+      return '<div class="panel char-card"><div class="top">' + portrait(c.name, c.class, c.race, c.gender) +
         "<div><h3>" + esc(c.name) + '</h3><div class="meta">Level ' + esc(c.level) +
         ' · <span style="color:' + (CLASS_COLORS[c.class] || "#aaa") + '">' + esc(c.class) +
         "</span> · " + esc(c.race) + " · " + esc(c.faction) + "</div>" +

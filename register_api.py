@@ -453,11 +453,12 @@ def _int(value, default=0):
 
 
 def character_row(row):
-    """(name, race, class, level, zone, guild) -> public dict."""
-    name, race, cls, level, zone, guild = (list(row) + [None] * 6)[:6]
+    """(name, race, class, level, zone, guild, gender) -> public dict."""
+    name, race, cls, level, zone, guild, gender = (list(row) + [None] * 7)[:7]
     race_name, faction = race_info(race)
     return {"name": name, "level": _int(level), "class": class_name(cls),
             "race": race_name, "faction": faction,
+            "gender": "female" if _int(gender) == 1 else "male",
             "zone": zone_name(zone), "guild": guild}
 
 
@@ -584,7 +585,7 @@ def online_payload():
     try:
         rows = db_query(
             "characters",
-            "SELECT c.name, c.race, c.class, c.level, c.zone, g.name "
+            "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender "
             "FROM characters c "
             "LEFT JOIN guild_member gm ON gm.guid = c.guid "
             "LEFT JOIN guild g ON g.guildid = gm.guildid "
@@ -598,28 +599,28 @@ def online_payload():
 
 LEADERBOARDS = {
     "level": ("Level",
-              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.level "
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender, c.level "
               "FROM characters c "
               "LEFT JOIN guild_member gm ON gm.guid = c.guid "
               "LEFT JOIN guild g ON g.guildid = gm.guildid "
               "ORDER BY c.level DESC, c.totaltime DESC LIMIT 10"),
     "honor": ("Honor kills",
-              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.totalKills "
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender, c.totalKills "
               "FROM characters c "
               "LEFT JOIN guild_member gm ON gm.guid = c.guid "
               "LEFT JOIN guild g ON g.guildid = gm.guildid "
               "ORDER BY c.totalKills DESC LIMIT 10"),
     "arena": ("Arena rating",
-              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, "
+              "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender, "
               "MAX(atm.personalRating) "
               "FROM arena_team_member atm "
               "JOIN characters c ON c.guid = atm.guid "
               "LEFT JOIN guild_member gm ON gm.guid = c.guid "
               "LEFT JOIN guild g ON g.guildid = gm.guildid "
-              "GROUP BY c.guid, c.name, c.race, c.class, c.level, c.zone, g.name "
+              "GROUP BY c.guid, c.name, c.race, c.class, c.level, c.zone, g.name, c.gender "
               "ORDER BY MAX(atm.personalRating) DESC LIMIT 10"),
     "gold": ("Gold",
-             "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, "
+             "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender, "
              "FLOOR(c.money / 10000) "
              "FROM characters c "
              "LEFT JOIN guild_member gm ON gm.guid = c.guid "
@@ -637,8 +638,8 @@ def leaderboard_payload(kind):
                 "rows": [], "message": "Leaderboard unavailable right now."}
     out = []
     for row in rows:
-        entry = character_row(row[:6])
-        entry["value"] = _int(row[6]) if len(row) > 6 else 0
+        entry = character_row(row[:7])
+        entry["value"] = _int(row[7]) if len(row) > 7 else 0
         out.append(entry)
     return {"ok": True, "available": True, "type": kind, "unit": unit,
             "rows": out}
@@ -647,15 +648,17 @@ def leaderboard_payload(kind):
 def account_characters(account_id):
     rows = db_query(
         "characters",
-        "SELECT name, race, class, level, zone, money, totaltime, online, "
+        "SELECT name, race, class, level, zone, money, totaltime, online, gender, "
         "logout_time FROM characters "
         f"WHERE account = {int(account_id)} ORDER BY level DESC, name ASC")
     chars = []
-    for name, race, cls, level, zone, money, totaltime, online, logout in rows:
+    for name, race, cls, level, zone, money, totaltime, online, gender, logout in rows:
         race_name, faction = race_info(race)
         chars.append({
             "name": name, "level": _int(level), "class": class_name(cls),
-            "race": race_name, "faction": faction, "zone": zone_name(zone),
+            "race": race_name, "faction": faction,
+            "gender": "female" if _int(gender) == 1 else "male",
+            "zone": zone_name(zone),
             "gold": _int(money) // 10000, "played_seconds": _int(totaltime),
             "online": bool(_int(online)), "logout_time": _int(logout) or None,
         })
