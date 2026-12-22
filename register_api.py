@@ -44,7 +44,10 @@ def record_attempt(ip):
 
 def ra_create_account(username, password, email):
     """Returns (ok, message). Talks to the worldserver RA console."""
-    repack = json.loads(Path(CONFIG["repack_json"]).read_text(encoding="utf-8"))
+    repack_path = Path(CONFIG["repack_json"])
+    if not repack_path.is_absolute():
+        repack_path = HERE / repack_path
+    repack = json.loads(repack_path.read_text(encoding="utf-8"))
     host = CONFIG.get("ra_host", "127.0.0.1")
     port = int(repack.get("raPort", 3443))
     with socket.create_connection((host, port), timeout=10) as sock:
