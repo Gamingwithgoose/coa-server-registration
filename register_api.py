@@ -65,17 +65,16 @@ def ra_create_account(username, password, email):
                 pass
             return buf.decode("utf-8", "replace")
 
-        print(f"RA greeting: {read_until([b'Username:'])!r}", file=sys.stderr)
+        read_until([b"Username:"])
         sock.sendall((repack["raUsername"] + "\r\n").encode())
-        print(f"RA after user: {read_until([b'Password:'])!r}", file=sys.stderr)
+        read_until([b"Password:"])
         sock.sendall((repack["raPassword"] + "\r\n").encode())
-        print(f"RA after pass: {read_until([b'AC>', b'>'], timeout=5)!r}", file=sys.stderr)
+        read_until([b"AC>", b">"], timeout=5)  # prompt after login
         cmd = f"account create {username} {password}"
         if email:
             cmd += f" {email}"
         sock.sendall((cmd + "\r\n").encode())
         text = read_until([b"AC>"], timeout=5)
-        print(f"RA response: {text!r}", file=sys.stderr)
     low = text.lower()
     if "account created" in low:
         return True, "Account created. You can log in to the game now."
