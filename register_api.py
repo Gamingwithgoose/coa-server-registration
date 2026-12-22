@@ -66,14 +66,14 @@ def ra_create_account(username, password, email):
             return buf.decode("utf-8", "replace")
 
         print(f"RA greeting: {read_until([b'Username:'])!r}", file=sys.stderr)
-        sock.sendall((repack["raUsername"] + "\n").encode())
+        sock.sendall((repack["raUsername"] + "\r\n").encode())
         print(f"RA after user: {read_until([b'Password:'])!r}", file=sys.stderr)
-        sock.sendall((repack["raPassword"] + "\n").encode())
+        sock.sendall((repack["raPassword"] + "\r\n").encode())
         print(f"RA after pass: {read_until([b'AC>', b'>'], timeout=5)!r}", file=sys.stderr)
         cmd = f"account create {username} {password}"
         if email:
             cmd += f" {email}"
-        sock.sendall((cmd + "\n").encode())
+        sock.sendall((cmd + "\r\n").encode())
         text = read_until([b"AC>"], timeout=5)
         print(f"RA response: {text!r}", file=sys.stderr)
     low = text.lower()
