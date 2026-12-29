@@ -146,7 +146,9 @@ section{padding:74px 0 8px}
 .stat-card b{display:block;font-family:Cinzel,serif;font-size:34px;margin:6px 0 2px;color:#f5edd8}
 .stat-card b .unit{font-size:17px;color:var(--muted)}
 .stat-card p{margin:0;color:var(--muted);font-size:14.5px}
-.online-dot{color:var(--ok)}
+.online-dot{color:var(--ok)}.offline-dot{color:#e5484d}
+.status-pill.offline{color:#f3c2c2;background:rgba(229,72,77,.12);border-color:rgba(229,72,77,.45)}
+.status-pill.offline .dot{background:#e5484d;box-shadow:0 0 10px #e5484d;animation:none}
 .faction-bar{display:flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid var(--line);font-weight:800;font-size:14px}
 .faction-bar .a{background:linear-gradient(180deg,#5b9bd9,#2f639e);display:flex;align-items:center;padding:0 14px;color:#fff}
 .faction-bar .h{background:linear-gradient(180deg,#c94f42,#8e2a20);display:flex;align-items:center;justify-content:flex-end;padding:0 14px;color:#fff}
@@ -860,6 +862,7 @@ $$(".realm-seg").forEach(function (seg) {
 function renderStatus(d) {
   var online = !!(d && d.online);
   var players = d && d.players_online != null ? d.players_online : null;
+  $("#statusPill").classList.toggle("offline", !online);
   $("#statusPillText").textContent = realmName() + (online
     ? " · Online" + (players != null ? " · " + players + " playing" : "")
     : " · Offline");
@@ -872,7 +875,7 @@ function renderStatus(d) {
   $("#hsChars").textContent = num(d && d.characters);
   $("#hsRealm").textContent = online ? "Online" : "Offline";
   $("#stRealm").innerHTML = (online
-    ? '<span class="online-dot">●</span> ' : "○ ") + esc(realmName());
+    ? '<span class="online-dot">●</span> ' : '<span class="offline-dot">●</span> ') + esc(realmName());
   $("#stRealmNote").textContent = online
     ? "Online — accepting logins."
     : "Offline — the worldserver isn't answering right now.";
