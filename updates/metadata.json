@@ -1,15 +1,14 @@
 {
-  "version": "2026.12.28.1",
-  "build": 1,
-  "released": "2026-12-29T02:12:23+00:00",
-  "notes": "DIGI1 test: tinted Digivice Original icon",
+  "version": "2026.12.28.2",
+  "build": 2,
+  "notes": "DIGI1 delta rebuilt via StormLib (v1 malformed, crashed listfile)",
   "files": [
     {
       "kind": "delta_mpq",
       "filename": "patch-ZZZZZZZZ-DIGI1.MPQ",
       "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/patch-ZZZZZZZZ-DIGI1.MPQ",
-      "sha256": "5aba7f1bae83638b1716c786a4ad7e0e394c68e64ada3f15eb2433c6d6378aed",
-      "size": 2385,
+      "sha256": "4047fcf3bc357b1ed1a0ba9a6c2aac2f7154e4f014a9929e4e5e66de5ec2655e",
+      "size": 2377,
       "dest": "Data/patch-ZZZZZZZZ-DIGI1.MPQ"
     },
     {
