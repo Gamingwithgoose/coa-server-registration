@@ -1,7 +1,7 @@
 /* CoA character-create race icons (Interface\Icons\CoA_Race_*.blp extracted
    to race-icons/*.png). Overrides portrait() to use the exact icon the
-   character-create screen shows, falling back to the generic zamimg race
-   icon, then the initial letter. */
+   character-create screen shows (gender variant when the client has
+   one, otherwise the base CoA icon; never a vanilla approximation). */
 var COA_RACE_ICONS = {
   "Alpha Goblin":"CoA_Race_AlphaGoblin","Alpha Worgen":"CoA_Race_AlphaWorgen",
   "Arakkoa":"Race_Arakkoa_Male","Banshee":"CoA_Race_Banshee",
@@ -47,21 +47,38 @@ var COA_RACE_ICONS = {
   "High Order Skyborne":"CoA_Race_Skyborne","Worgen":"CoA_Race_Worgen",
   "Wretched":"CoA_Race_Wretched","Zandalari Troll":"CoA_Race_ZandalariTroll"
 };
+/* Gender variants that actually exist in the client (CoA_RaceG_*). */
+var COA_RACE_GENDER_ICONS = {
+  "Centaur":{"male":"CoA_RaceG_CENTAURALLIANCE_MALE","female":"CoA_RaceG_CENTAURALLIANCE_FEMALE"},
+  "Drakonid":{"male":"CoA_RaceG_DRAKONIDALLIANCE_MALE"},
+  "Ethereal":{"male":"CoA_RaceG_ETHEREALALLIANCE_MALE","female":"CoA_RaceG_ETHEREALALLIANCE_FEMALE"},
+  "Furbolg":{"male":"CoA_RaceG_FURBOLG_MALE"},
+  "Kyrian":{"male":"CoA_RaceG_KYRIANALLIANCE_MALE","female":"CoA_RaceG_KYRIANALLIANCE_FEMALE"},
+  "Mantid":{"male":"CoA_RaceG_MANTIDHORDE_MALE","female":"CoA_RaceG_MANTIDHORDE_FEMALE"},
+  "Slime Giant":{"male":"CoA_RaceG_SLIMEGIANTHORDE_MALE","female":"CoA_RaceG_SLIMEGIANTHORDE_FEMALE"},
+  "Sylvari":{"male":"CoA_RaceG_SYLVARIALLIANCE_MALE","female":"CoA_RaceG_SYLVARIALLIANCE_FEMALE"},
+  "Venthyr":{"male":"CoA_RaceG_VENTHYRHORDE_MALE","female":"CoA_RaceG_VENTHYRHORDE_FEMALE"}
+};
 (function () {
   var origPortrait = window.portrait;
   if (typeof origPortrait !== "function") return;
   window.portrait = function (name, cls, race, gender) {
     var coa = COA_RACE_ICONS[race];
     if (!coa) return origPortrait(name, cls, race, gender);
-    var zam = (typeof RACE_ICONS !== "undefined" && RACE_ICONS[race])
-      ? "https://wow.zamimg.com/images/wow/icons/large/race_" + RACE_ICONS[race] +
-        "_" + (gender === "female" ? "female" : "male") + ".jpg" : "";
+    var g = (gender === "female") ? "female" : "male";
+    var gendered = COA_RACE_GENDER_ICONS[race];
+    if (gendered && gendered[g]) coa = gendered[g];
+    /* Custom races always use the CoA character-create icon: the real
+       gender variant when the client has one, otherwise the base CoA
+       icon. Never a vanilla/retail approximation. */
+    var primary = "race-icons/" + coa + ".png";
+    var fallback = "race-icons/" + COA_RACE_ICONS[race] + ".png";
     var letter = String(name || "?").charAt(0).toUpperCase();
     return '<span class="portrait" style="background:#111;overflow:hidden;padding:0">' +
-      '<img src="race-icons/' + coa + '.png" alt="' +
+      '<img src="' + primary + '" alt="' +
       String(race || "").replace(/"/g, "") + '" loading="lazy" ' +
       'style="width:100%;height:100%;object-fit:cover;display:block" ' +
       'onerror="if(this.dataset.fb){this.parentNode.textContent=\'' + letter +
-      '\'}else{this.dataset.fb=1;this.src=\'' + zam + '\'}"></span>';
+      '\'}else{this.dataset.fb=1;this.src=\'' + fallback + '\'}"></span>';
   };
 })();
