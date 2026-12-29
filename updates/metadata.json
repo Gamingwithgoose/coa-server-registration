@@ -1,7 +1,7 @@
 {
   "version": "2026.12.28.2",
   "build": 2,
-  "notes": "DIGI1 delta rebuilt via StormLib (v1 malformed, crashed listfile)",
+  "notes": "",
   "files": [
     {
       "kind": "delta_mpq",

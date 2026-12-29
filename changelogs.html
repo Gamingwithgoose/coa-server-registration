@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelogs — Descension</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@700;900&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090d11; --panel:#121a22; --line:#2a3540; --line-gold:#6b5a26;
+  --text:#ece4d0; --muted:#a7b0b8; --faint:#77828c;
+  --gold:#d4af37; --gold-hi:#f0d47a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Alegreya Sans",system-ui,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--gold-hi)}
+h1,h2,h3{font-family:Cinzel,serif;margin:0;line-height:1.15}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{position:fixed;inset:0 0 auto 0;z-index:60}
+nav{background:rgba(8,11,15,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-gold)}
+.nav-in{display:flex;align-items:center;gap:18px;min-height:64px;max-width:1220px}
+.logo{font-family:"Cinzel Decorative",serif;font-weight:900;font-size:24px;letter-spacing:.08em;
+  color:var(--gold-hi);text-decoration:none;white-space:nowrap;text-shadow:0 2px 14px rgba(212,175,55,.35)}
+.logo small{display:block;font-family:Cinzel,serif;font-weight:600;font-size:9.5px;
+  letter-spacing:.42em;color:var(--muted);margin-top:-3px}
+.nav-links{display:flex;gap:4px;margin-left:8px;flex:1;flex-wrap:wrap}
+.nav-links a{color:var(--muted);text-decoration:none;font-weight:700;font-size:15px;
+  padding:9px 12px;border-radius:8px;white-space:nowrap}
+.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.nav-links a.active{color:var(--gold-hi)}
+main{padding:120px 0 80px}
+.page-head{text-align:center;margin-bottom:44px}
+.page-head h1{font-size:44px;letter-spacing:.06em;color:var(--gold-hi)}
+.page-head p{color:var(--muted);margin:10px 0 0}
+.latest{display:inline-block;margin-top:16px;padding:5px 14px;border:1px solid var(--line-gold);
+  border-radius:999px;color:var(--gold-hi);font-weight:700;font-size:14px}
+.entry{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:34px 38px;margin-bottom:28px}
+.entry-head{border-bottom:1px solid var(--line-gold);padding-bottom:16px;margin-bottom:8px}
+.entry-head .version{color:var(--gold);font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;font-size:13px}
+.entry-head h2{font-size:30px;margin-top:4px}
+.entry-head .date{color:var(--faint);font-size:15px;margin-top:4px}
+.entry h3{font-size:19px;color:var(--gold-hi);letter-spacing:.04em;margin:24px 0 8px}
+.entry ul{margin:0;padding-left:22px}
+.entry li{margin:5px 0;color:#ddd5c0}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--faint);
+  font-size:14px;text-align:center}
+@media(max-width:760px){
+  .nav-links{display:none}
+  .entry{padding:24px 20px}
+  .page-head h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<header>
+  <nav><div class="wrap nav-in">
+    <a class="logo" href="index.html">DESCENSION<small>PRIVATE REALM</small></a>
+    <div class="nav-links">
+      <a href="status.html">Server Status</a>
+      <a href="online.html">Online Players</a>
+      <a href="leaderboards.html">Leaderboards</a>
+      <a href="play.html">How to Play</a>
+      <a href="account.html">My Account</a>
+      <a class="active" href="changelogs.html">Changelogs</a>
+    </div>
+  </div></nav>
+</header>
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Changelogs</h1>
+      <p>Every update to Descension and World of Digimon, newest first.</p>
+      <span class="latest" id="latestVersion" hidden></span>
+    </div>
+    <div id="entries"><p class="empty">Loading…</p></div>
+  </div>
+</main>
+<footer>Descension &middot; Goose's Descension &middot; Faction Free - Digimon</footer>
+<script>
+(function () {
+  var box = document.getElementById('entries');
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  fetch('changelog.json?v=' + Date.now())
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      var entries = (data && data.entries) || [];
+      if (!entries.length) {
+        box.innerHTML = '<p class="empty">No updates posted yet.</p>';
+        return;
+      }
+      box.innerHTML = entries.map(function (e) {
+        var sections = (e.sections || []).map(function (s) {
+          var items = (s.items || []).map(function (i) {
+            return '<li>' + esc(i) + '</li>';
+          }).join('');
+          return '<h3>' + esc(s.heading) + '</h3><ul>' + items + '</ul>';
+        }).join('');
+        return '<article class="entry"><div class="entry-head">' +
+          '<div class="version">Version ' + esc(e.version) + '</div>' +
+          '<h2>' + esc(e.title) + '</h2>' +
+          '<div class="date">' + esc(e.date) + '</div></div>' +
+          sections + '</article>';
+      }).join('');
+    })
+    .catch(function () {
+      box.innerHTML = '<p class="empty">Changelogs could not be loaded. Please refresh.</p>';
+    });
+  fetch('updates/metadata.json?v=' + Date.now())
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (meta) {
+      if (meta && meta.version) {
+        var el = document.getElementById('latestVersion');
+        el.textContent = 'Latest version: ' + meta.version;
+        el.hidden = false;
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

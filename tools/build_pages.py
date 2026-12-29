@@ -47,8 +47,17 @@ body:not(.page-home) section{padding-top:110px}
 .nav-links a.active{color:var(--gold-hi,#ffd97a)}
 """
 
+CHANGELOG_LINK = '<a href="changelogs.html">Changelogs</a>'
+
+def add_changelog_link(html):
+    """Changelogs sits at the end of the nav, after My Account."""
+    if 'changelogs.html' in html:
+        return html
+    return re.sub(r'(<a[^>]*href="(?:account\.html|#account)"[^>]*>My Account</a>)',
+                  r'\1\n      ' + CHANGELOG_LINK, html, count=1)
+
 def page_html(src, key, title):
-    html = src
+    html = add_changelog_link(src)
     html = re.sub(r'<body class="frost[^"]*">',
                   f'<body class="frost page-{key}">', html, count=1)
     html = re.sub(r"<title>.*?</title>",
@@ -64,6 +73,10 @@ def page_html(src, key, title):
 
 def main():
     src = (ROOT / "index.html").read_text(encoding="utf-8")
+    linked = add_changelog_link(src)
+    if linked != src:
+        src = linked
+        (ROOT / "index.html").write_text(src, encoding="utf-8")
     if 'class="frost page-' not in src:
         src = src.replace('<body class="frost">',
                           '<body class="frost page-home">', 1)

@@ -1,0 +1,50 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.28.2",
+      "date": "December 28, 2026",
+      "title": "World of Digimon",
+      "sections": [
+        {
+          "heading": "General",
+          "items": [
+            "Faction Free - Digimon is now open. Choose it at realm selection after logging in.",
+            "The World of Digimon launcher is now required to play. It checks for updates before launch and keeps your client current automatically.",
+            "Client and launcher downloads are available on the How to Play page."
+          ]
+        },
+        {
+          "heading": "Digimon Partners",
+          "items": [
+            "Choose from 98 Rookie Digimon partners through the Digivice.",
+            "Partners gain experience alongside you, level up, and evolve along branching paths you choose.",
+            "Armor evolutions are available with the matching Digi-Egg.",
+            "Partner portraits now appear in the Digivice, target frame, and pet frame."
+          ]
+        },
+        {
+          "heading": "Combat",
+          "items": [
+            "Partners fight with signature attacks unique to their species, powered by the Finisher meter.",
+            "Learnable skills can be arranged in the Digivice and swapped as your partner grows.",
+            "Attack elements are shown with icons in the Digivice skill list."
+          ]
+        },
+        {
+          "heading": "Items",
+          "items": [
+            "USB equipment boosts partner attack, defense, or health and can be equipped through the Digivice."
+          ]
+        },
+        {
+          "heading": "Website",
+          "items": [
+            "Server status, online players, and leaderboards now cover both realms.",
+            "A Top Partner leaderboard tracks the highest-level Digimon partners.",
+            "Added this Changelogs page. Future updates will be posted here."
+          ]
+        }
+      ]
+    }
+  ]
+}
