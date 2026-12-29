@@ -56,8 +56,16 @@ def add_changelog_link(html):
     return re.sub(r'(<a[^>]*href="(?:account\.html|#account)"[^>]*>My Account</a>)',
                   r'\1\n      ' + CHANGELOG_LINK, html, count=1)
 
+RACE_ICONS_SCRIPT = '<script src="race-icons.js"></script>'
+
+def add_race_icons_script(html):
+    """CoA character-create race icons override portrait() (race-icons.js)."""
+    if 'race-icons.js' in html:
+        return html
+    return html.replace("</body>", RACE_ICONS_SCRIPT + "\n</body>", 1)
+
 def page_html(src, key, title):
-    html = add_changelog_link(src)
+    html = add_race_icons_script(add_changelog_link(src))
     html = re.sub(r'<body class="frost[^"]*">',
                   f'<body class="frost page-{key}">', html, count=1)
     html = re.sub(r"<title>.*?</title>",
@@ -73,7 +81,7 @@ def page_html(src, key, title):
 
 def main():
     src = (ROOT / "index.html").read_text(encoding="utf-8")
-    linked = add_changelog_link(src)
+    linked = add_race_icons_script(add_changelog_link(src))
     if linked != src:
         src = linked
         (ROOT / "index.html").write_text(src, encoding="utf-8")
