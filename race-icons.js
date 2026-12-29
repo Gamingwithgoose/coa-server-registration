@@ -47,6 +47,29 @@ var COA_RACE_ICONS = {
   "High Order Skyborne":"CoA_Race_Skyborne","Worgen":"CoA_Race_Worgen",
   "Wretched":"CoA_Race_Wretched","Zandalari Troll":"CoA_Race_ZandalariTroll"
 };
+/* Gender variants that actually exist in the client (CoA_RaceG_*). */
+var COA_RACE_GENDER_ICONS = {
+  "Centaur":{"male":"CoA_RaceG_CENTAURALLIANCE_MALE","female":"CoA_RaceG_CENTAURALLIANCE_FEMALE"},
+  "Drakonid":{"male":"CoA_RaceG_DRAKONIDALLIANCE_MALE"},
+  "Ethereal":{"male":"CoA_RaceG_ETHEREALALLIANCE_MALE","female":"CoA_RaceG_ETHEREALALLIANCE_FEMALE"},
+  "Furbolg":{"male":"CoA_RaceG_FURBOLG_MALE"},
+  "Kyrian":{"male":"CoA_RaceG_KYRIANALLIANCE_MALE","female":"CoA_RaceG_KYRIANALLIANCE_FEMALE"},
+  "Mantid":{"male":"CoA_RaceG_MANTIDHORDE_MALE","female":"CoA_RaceG_MANTIDHORDE_FEMALE"},
+  "Slime Giant":{"male":"CoA_RaceG_SLIMEGIANTHORDE_MALE","female":"CoA_RaceG_SLIMEGIANTHORDE_FEMALE"},
+  "Sylvari":{"male":"CoA_RaceG_SYLVARIALLIANCE_MALE","female":"CoA_RaceG_SYLVARIALLIANCE_FEMALE"},
+  "Venthyr":{"male":"CoA_RaceG_VENTHYRHORDE_MALE","female":"CoA_RaceG_VENTHYRHORDE_FEMALE"}
+};
+/* Races whose single CoA icon reads male but which have a real female
+   retail race icon (exact race or its parent race). Female characters
+   of these use the female icon; other custom races keep the CoA icon
+   rather than a wrong-race approximation (e.g. Sethrak != troll). */
+var COA_FEMALE_RETAIL_ICON = {
+  "Broken":1,"Dark Iron Dwarf":1,"Dracthyr":1,"High Elf":1,
+  "Highmountain Tauren":1,"Illidari Blood Elf":1,"Illidari Night Elf":1,
+  "Kul Tiran":1,"Lightforged Draenei":1,"Mag'har Orc":1,"Mechagnome":1,
+  "Nightborne":1,"Pandaren":1,"Void Elf":1,"Vulpera":1,"Worgen":1,
+  "Zandalari Troll":1
+};
 (function () {
   var origPortrait = window.portrait;
   if (typeof origPortrait !== "function") return;
@@ -56,12 +79,20 @@ var COA_RACE_ICONS = {
     var zam = (typeof RACE_ICONS !== "undefined" && RACE_ICONS[race])
       ? "https://wow.zamimg.com/images/wow/icons/large/race_" + RACE_ICONS[race] +
         "_" + (gender === "female" ? "female" : "male") + ".jpg" : "";
+    var g = (gender === "female") ? "female" : "male";
+    var gendered = COA_RACE_GENDER_ICONS[race];
+    if (gendered && gendered[g]) coa = gendered[g];
+    var coaUrl = "race-icons/" + coa + ".png";
+    var primary = coaUrl, fallback = zam;
+    if (g === "female" && !gendered && COA_FEMALE_RETAIL_ICON[race] && zam) {
+      primary = zam; fallback = coaUrl;
+    }
     var letter = String(name || "?").charAt(0).toUpperCase();
     return '<span class="portrait" style="background:#111;overflow:hidden;padding:0">' +
-      '<img src="race-icons/' + coa + '.png" alt="' +
+      '<img src="' + primary + '" alt="' +
       String(race || "").replace(/"/g, "") + '" loading="lazy" ' +
       'style="width:100%;height:100%;object-fit:cover;display:block" ' +
       'onerror="if(this.dataset.fb){this.parentNode.textContent=\'' + letter +
-      '\'}else{this.dataset.fb=1;this.src=\'' + zam + '\'}"></span>';
+      '\'}else{this.dataset.fb=1;this.src=\'' + fallback + '\'}"></span>';
   };
 })();
