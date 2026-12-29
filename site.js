@@ -174,7 +174,7 @@ function applyRealmUI() {
   }
   ["partnerTamersLabel", "partnerTamers", "topPartnerLabel", "topPartnerLevel"]
     .forEach(function (id) {
-      document.getElementById(id).style.display = digi ? "" : "none";
+      var el=document.getElementById(id); if(el) el.style.display = digi ? "" : "none";
     });
   $("#realmDetailName").textContent = realmName();
   $("#realmDetailType").textContent = REALMS[currentRealm].type;
