@@ -1,0 +1,24 @@
+{
+  "version": "2026.12.28.1",
+  "build": 1,
+  "released": "2026-12-29T02:12:23+00:00",
+  "notes": "DIGI1 test: tinted Digivice Original icon",
+  "files": [
+    {
+      "kind": "delta_mpq",
+      "filename": "patch-ZZZZZZZZ-DIGI1.MPQ",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/patch-ZZZZZZZZ-DIGI1.MPQ",
+      "sha256": "5aba7f1bae83638b1716c786a4ad7e0e394c68e64ada3f15eb2433c6d6378aed",
+      "size": 2385,
+      "dest": "Data/patch-ZZZZZZZZ-DIGI1.MPQ"
+    },
+    {
+      "kind": "addon_zip",
+      "filename": "digivice-addons-2026.12.28.1.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.28.1.zip",
+      "sha256": "25a9203fba481bc39276ff9a1e5a44b06ca1ad9b34100dd61ff5d56c07d9a4fb",
+      "size": 130222,
+      "dest": "Interface/AddOns"
+    }
+  ]
+}
