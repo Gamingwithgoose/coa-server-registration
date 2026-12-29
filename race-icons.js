@@ -1,0 +1,67 @@
+/* CoA character-create race icons (Interface\Icons\CoA_Race_*.blp extracted
+   to race-icons/*.png). Overrides portrait() to use the exact icon the
+   character-create screen shows, falling back to the generic zamimg race
+   icon, then the initial letter. */
+var COA_RACE_ICONS = {
+  "Alpha Goblin":"CoA_Race_AlphaGoblin","Alpha Worgen":"CoA_Race_AlphaWorgen",
+  "Arakkoa":"Race_Arakkoa_Male","Banshee":"CoA_Race_Banshee",
+  "Broken":"CoA_Race_Broken","Centaur":"CoA_Race_Centaur",
+  "Dark Iron Dwarf":"CoA_Race_DarkIronDwarf","Darkfallen":"CoA_Race_Darkfallen",
+  "Dracthyr":"CoA_Race_Dracthyr","Drakkari Troll":"CoA_Race_DrakkariTroll",
+  "Drakkin":"ui-charactercreate-drakkinalliancemale",
+  "Drakonid":"ui-charactercreate-drakonidalliancemale",
+  "Dreadlord":"CoA_Race_Dreadlord","Earthen":"CoA_Race_Earthen",
+  "Elune's Chosen":"CoA_Race_EluneChosen","Eredar":"CoA_Race_Eredar",
+  "Ethereal":"CoA_Race_Ethereal","Faceless One":"CoA_Race_Faceless",
+  "Fel Orc":"CoA_Race_FelOrc","Forest Troll":"CoA_Race_ForestTroll",
+  "Forgotten":"CoA_Race_ThinHuman","Fungarian":"CoA_Race_Fungarian",
+  "Furbolg":"CoA_Race_Furbolg","Gilgoblin":"CoA_Race_Unshackled",
+  "Gnoll":"CoA_Race_Gnoll","Goblin":"CoA_Race_AlphaGoblin",
+  "Grummle":"CoA_Race_Grummle","Haranir":"CoA_Race_Haranir",
+  "Harpy":"CoA_Race_Harpy","High Elf":"CoA_Race_HighElf",
+  "Highmountain Tauren":"CoA_Race_HighmountainTauren","Hozen":"CoA_Race_Hozen",
+  "Ice Troll":"CoA_Race_IceTroll",
+  "Illidari Blood Elf":"CoA_Race_IllidariBloodElf",
+  "Illidari Night Elf":"CoA_Race_IllidariNightElf","Jinyu":"CoA_Race_Jinyu",
+  "Kul Tiran":"CoA_Race_KulTiran","Kyrian":"CoA_Race_Kyrian",
+  "Leper Troll":"CoA_Race_LeperTroll","Lich":"CoA_Race_Lich",
+  "Lightforged Draenei":"CoA_Race_LightforgedDraenei",
+  "Lost One":"CoA_Race_LostOne","Mag'har Orc":"CoA_Race_MagHarOrc",
+  "Mantid":"CoA_Race_Mantid","Mechagnome":"CoA_Race_Mechagnome",
+  "Mo'arg":"CoA_Race_Moarg","Mogu":"CoA_Race_Mogu","Murloc":"CoA_Race_Murloc",
+  "Naga":"CoA_Race_Naga","Nerubian":"CoA_Race_Nerubian",
+  "Nightborne":"CoA_Race_Nightborne","Northrend Skeleton":"CoA_Race_Skeleton",
+  "Ogre":"CoA_Race_Ogre","Pandaren":"CoA_Race_Pandaren",
+  "Qiraji":"CoA_Race_Qiraji","Quillboar":"CoA_Race_Quillboar",
+  "Saberon":"CoA_Race_Saberon","Satyr":"CoA_Race_Satyr",
+  "Sethrak":"CoA_Race_Sethrak","Skeleton":"CoA_Race_Skeleton",
+  "Slime Giant":"CoA_Race_SlimeGiant","Sporeling":"CoA_Race_Sporeling",
+  "Stormforged":"CoA_Race_Stormforged","Sureki":"CoA_Race_Sureki",
+  "Sylvari":"CoA_Race_Sylvari","Taunka":"CoA_Race_Taunka",
+  "Thin Human":"CoA_Race_ThinHuman","Titan":"CoA_Race_Titan",
+  "Troglodyte":"CoA_Race_Troglodyte","Tuskarr":"CoA_Race_Tuskarr",
+  "Two-Headed Ogre":"CoA_Race_Ogre","Undead Gnome":"CoA_Race_UndeadGnome",
+  "Venthyr":"CoA_Race_Venthyr","Void Elf":"CoA_Race_VoidElf",
+  "Vrykul":"CoA_Race_Vrykul","Vulpera":"CoA_Race_Vulpera",
+  "Windshaper Skyborne":"CoA_Race_Skyborne",
+  "High Order Skyborne":"CoA_Race_Skyborne","Worgen":"CoA_Race_Worgen",
+  "Wretched":"CoA_Race_Wretched","Zandalari Troll":"CoA_Race_ZandalariTroll"
+};
+(function () {
+  var origPortrait = window.portrait;
+  if (typeof origPortrait !== "function") return;
+  window.portrait = function (name, cls, race, gender) {
+    var coa = COA_RACE_ICONS[race];
+    if (!coa) return origPortrait(name, cls, race, gender);
+    var zam = (typeof RACE_ICONS !== "undefined" && RACE_ICONS[race])
+      ? "https://wow.zamimg.com/images/wow/icons/large/race_" + RACE_ICONS[race] +
+        "_" + (gender === "female" ? "female" : "male") + ".jpg" : "";
+    var letter = String(name || "?").charAt(0).toUpperCase();
+    return '<span class="portrait" style="background:#111;overflow:hidden;padding:0">' +
+      '<img src="race-icons/' + coa + '.png" alt="' +
+      String(race || "").replace(/"/g, "") + '" loading="lazy" ' +
+      'style="width:100%;height:100%;object-fit:cover;display:block" ' +
+      'onerror="if(this.dataset.fb){this.parentNode.textContent=\'' + letter +
+      '\'}else{this.dataset.fb=1;this.src=\'' + zam + '\'}"></span>';
+  };
+})();
