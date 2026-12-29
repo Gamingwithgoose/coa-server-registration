@@ -7,11 +7,21 @@ GitHub Pages site through a Cloudflare Tunnel. Stdlib only.
 Endpoints:
   POST /register            create account via worldserver RA console
   POST /login               verify SRP6 against auth DB, issue session token
-  GET  /status              realm online?, players online, faction split, totals
-  GET  /online              online characters (name/level/class/race/zone/guild)
-  GET  /leaderboard?type=   level | honor | arena | gold (top 10)
-  GET  /account/characters  characters for the logged-in account (Bearer token)
+  GET  /status?realm=       realm online?, players online, faction split, totals
+  GET  /online?realm=       online characters (name/level/class/race/zone/guild)
+  GET  /leaderboard?type=&realm=
+                            level | honor | arena | gold | partner (top 10;
+                            partner is Faction Free - Digimon only)
+  GET  /partner-icon/<entry>.png
+                            partner mugshot PNG from partner_icon_dir
+  GET  /account/characters  characters on both realms (Bearer token)
   POST /account/password    change password (Bearer token + current password)
+
+Realms: ?realm=descension (default, Goose's Descension) or ?realm=digimon
+(Faction Free - Digimon). The registry comes from config "realms" with
+built-in defaults; DB host/user/password are reused from the parsed
+connection strings and only the characters database name swaps per realm.
+Registration/login stay shared: one account works on both realms.
 
 Config: register_config.json beside this file (see README.md).
 RA credentials are read from the server's Settings/repack.json at runtime.
@@ -26,7 +36,8 @@ Database access shells out to the MySQL client bundled with the server
 The DB password is passed via the MYSQL_PWD environment variable, never
 on the command line and never logged. If no client or credentials are
 found, DB-backed endpoints degrade to "unavailable" JSON instead of
-erroring, and /status falls back to an RA greeting probe.
+erroring. /status probes each realm's world port over TCP (8085/8088),
+so neither realm's status depends on the RA console.
 """
 import base64
 import hashlib
@@ -63,6 +74,117 @@ TOKEN_TTL = int(CONFIG.get("token_ttl_seconds", 7 * 24 * 3600))
 
 _cache = {}  # key -> (expires_at, payload)
 _cache_lock = threading.Lock()
+
+# ------------------------------------------------------------- realms ----
+DEFAULT_REALM_KEY = "descension"
+DEFAULT_REALMS = [
+    {"key": "descension", "id": 1, "name": "Goose's Descension",
+     "port": 8085, "characters_db": "acore_characters"},
+    {"key": "digimon", "id": 4, "name": "Faction Free - Digimon",
+     "port": 8088, "characters_db": "acore_characters_factionfree"},
+]
+REALM_KEY_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
+
+
+def realms():
+    """Ordered {key: realm} registry from config, with safe defaults.
+
+    Malformed config entries are skipped; if nothing usable is configured
+    the built-in two-realm registry is used, so an old config file keeps
+    working unchanged.
+    """
+    registry = {}
+    configured = CONFIG.get("realms")
+    if isinstance(configured, list):
+        for entry in configured:
+            if not isinstance(entry, dict):
+                continue
+            key = str(entry.get("key", "")).strip().lower()
+            if not REALM_KEY_RE.match(key) or key in registry:
+                continue
+            try:
+                port = int(entry.get("port"))
+            except (TypeError, ValueError):
+                continue
+            characters_db = str(entry.get("characters_db", "")).strip()
+            if not characters_db:
+                continue
+            registry[key] = {
+                "key": key,
+                "id": entry.get("id"),
+                "name": str(entry.get("name") or key),
+                "port": port,
+                "host": str(entry.get("host") or "127.0.0.1"),
+                "characters_db": characters_db,
+            }
+    if not registry:
+        registry = {r["key"]: dict(r, host="127.0.0.1")
+                    for r in DEFAULT_REALMS}
+    return registry
+
+
+def get_realm(key):
+    """Realm dict for key, falling back to the default realm."""
+    registry = realms()
+    if key in registry:
+        return registry[key]
+    if DEFAULT_REALM_KEY in registry:
+        return registry[DEFAULT_REALM_KEY]
+    return next(iter(registry.values()))
+
+
+def characters_label(realm):
+    """db_query label for a realm's characters DB."""
+    return f"characters:{realm['key']}"
+
+
+def realm_online(realm):
+    """True if the realm's world port accepts a TCP connection.
+
+    Used for /status instead of the RA greeting so the Faction Free
+    realm needs no RA dependency; RA stays for register/password.
+    """
+    try:
+        with socket.create_connection(
+                (realm.get("host") or "127.0.0.1", int(realm["port"])),
+                timeout=3):
+            return True
+    except Exception:
+        return False
+
+
+# --------------------------------------------------- partner species ----
+def _load_species():
+    """entry (str) -> species name from digimon_species.json beside us."""
+    try:
+        data = json.loads((HERE / "digimon_species.json")
+                          .read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): str(v) for k, v in data.items()}
+
+
+SPECIES = _load_species()
+
+
+def partner_payload(current_entry, partner_entry, level, exp=None):
+    """Public partner dict, or None when the character has no partner.
+
+    Current partner is current_entry, falling back to partner_entry
+    when current_entry is 0/null.
+    """
+    entry = _int(current_entry) or _int(partner_entry)
+    if not entry:
+        return None
+    payload = {"entry": entry,
+               "name": SPECIES.get(str(entry), f"Digimon {entry}"),
+               "level": _int(level),
+               "icon": f"/partner-icon/{entry}.png"}
+    if exp is not None:
+        payload["exp"] = _int(exp)
+    return payload
 
 
 def rate_limited(bucket, ip, limit):
@@ -329,10 +451,23 @@ QUERY_FN = None
 
 
 def db_query(label, sql):
-    """Run a read-only SELECT, return list of row tuples (strings/None)."""
+    """Run a read-only SELECT, return list of row tuples (strings/None).
+
+    Labels are "auth", "characters", "world", or realm-aware
+    "characters:<realm-key>": the latter reuses the parsed characters
+    connection (host/port/user/password) with only the database name
+    swapped to that realm's characters_db.
+    """
     if QUERY_FN is not None:
         return QUERY_FN(label, sql)
-    conf = db_conf().get(label)
+    if label.startswith("characters:"):
+        base = db_conf().get("characters")
+        realm = realms().get(label.split(":", 1)[1])
+        conf = None
+        if base and realm:
+            conf = dict(base, db=realm["characters_db"])
+    else:
+        conf = db_conf().get(label)
     exe = mysql_exe()
     if not conf or not exe:
         raise DbUnavailable(f"no {label} DB config/client")
@@ -486,6 +621,20 @@ def character_row(row):
             "zone": zone_name(zone), "guild": guild}
 
 
+# Partner columns appended to character selects on the Digimon realm:
+# s.current_entry, s.partner_entry, s.digimon_level, s.digimon_exp
+PARTNER_SELECT = ("s.current_entry, s.partner_entry, "
+                  "s.digimon_level, s.digimon_exp")
+PARTNER_JOIN = "LEFT JOIN mod_digivice_state s ON s.guid = c.guid "
+
+
+def attach_partner(entry, row, offset):
+    """Set entry["partner"] from partner columns at row[offset:offset+4]."""
+    cols = (list(row) + [None] * 4)[offset:offset + 4]
+    entry["partner"] = partner_payload(*cols)
+    return entry
+
+
 # ------------------------------------------------------------- SRP6 ----
 SRP_N = int("894B645E89E1535BBDAD5B8B290650530801B18EBFBF5E8FAB3C82872A3E9BB7", 16)
 SRP_G = 7
@@ -570,13 +719,21 @@ def read_token(token):
 
 
 # -------------------------------------------------------- endpoints ----
-def status_payload():
-    online = ra_online()
-    payload = {"ok": True, "online": online, "players_online": None,
+def status_payload(realm_key=DEFAULT_REALM_KEY):
+    realm = get_realm(realm_key)
+    label = characters_label(realm)
+    online = realm_online(realm)
+    payload = {"ok": True, "online": online,
+               "realm": realm["key"], "realm_name": realm["name"],
+               "players_online": None,
                "alliance_online": None, "horde_online": None,
                "accounts": None, "characters": None, "uptime_seconds": None}
+    if realm["key"] == "digimon":
+        # Partner stats stand in for Faction Balance on this realm.
+        payload["partner_tamers"] = None
+        payload["top_partner_level"] = None
     try:
-        rows = db_query("characters",
+        rows = db_query(label,
                         "SELECT race FROM characters WHERE online = 1")
         alliance = horde = 0
         for (race,) in rows:
@@ -587,11 +744,25 @@ def status_payload():
                 horde += 1
         payload.update(players_online=len(rows),
                        alliance_online=alliance, horde_online=horde)
-        total = db_query("characters", "SELECT COUNT(*) FROM characters")
+        total = db_query(label, "SELECT COUNT(*) FROM characters")
         if total:
             payload["characters"] = _int(total[0][0])
     except DbUnavailable:
         pass
+    if realm["key"] == "digimon":
+        try:
+            rows = db_query(
+                label,
+                "SELECT COUNT(*), COALESCE(MAX(digimon_level), 0) "
+                "FROM mod_digivice_state "
+                "WHERE COALESCE(NULLIF(current_entry, 0), partner_entry) "
+                "IS NOT NULL "
+                "AND COALESCE(NULLIF(current_entry, 0), partner_entry) <> 0")
+            if rows:
+                payload["partner_tamers"] = _int(rows[0][0])
+                payload["top_partner_level"] = _int(rows[0][1])
+        except DbUnavailable:
+            pass
     try:
         total = db_query("auth", "SELECT COUNT(*) FROM account")
         if total:
@@ -605,20 +776,45 @@ def status_payload():
     return payload
 
 
-def online_payload():
+def online_payload(realm_key=DEFAULT_REALM_KEY):
+    realm = get_realm(realm_key)
+    label = characters_label(realm)
+    digimon = realm["key"] == "digimon"
+    plain_sql = (
+        "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender "
+        "FROM characters c "
+        "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+        "LEFT JOIN guild g ON g.guildid = gm.guildid "
+        "WHERE c.online = 1 ORDER BY c.level DESC, c.name ASC LIMIT 500")
+    partner_sql = (
+        "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender, "
+        + PARTNER_SELECT + " "
+        "FROM characters c "
+        + PARTNER_JOIN +
+        "LEFT JOIN guild_member gm ON gm.guid = c.guid "
+        "LEFT JOIN guild g ON g.guildid = gm.guildid "
+        "WHERE c.online = 1 ORDER BY c.level DESC, c.name ASC LIMIT 500")
     try:
-        rows = db_query(
-            "characters",
-            "SELECT c.name, c.race, c.class, c.level, c.zone, g.name, c.gender "
-            "FROM characters c "
-            "LEFT JOIN guild_member gm ON gm.guid = c.guid "
-            "LEFT JOIN guild g ON g.guildid = gm.guildid "
-            "WHERE c.online = 1 ORDER BY c.level DESC, c.name ASC LIMIT 500")
+        try:
+            rows = db_query(label, partner_sql if digimon else plain_sql)
+        except DbUnavailable:
+            if not digimon:
+                raise
+            # Partner table missing/unreadable: still show who's online.
+            rows = db_query(label, plain_sql)
     except DbUnavailable:
         return {"ok": False, "available": False, "players": [],
+                "realm": realm["key"], "realm_name": realm["name"],
                 "message": "Online list unavailable right now."}
+    players = []
+    for row in rows:
+        entry = character_row(row[:7])
+        if digimon:
+            attach_partner(entry, row, 7)
+        players.append(entry)
     return {"ok": True, "available": True,
-            "players": [character_row(r) for r in rows]}
+            "realm": realm["key"], "realm_name": realm["name"],
+            "players": players}
 
 
 LEADERBOARDS = {
@@ -650,43 +846,163 @@ LEADERBOARDS = {
              "LEFT JOIN guild_member gm ON gm.guid = c.guid "
              "LEFT JOIN guild g ON g.guildid = gm.guildid "
              "ORDER BY c.money DESC LIMIT 10"),
+    # Digimon realm only; leaderboard_sql() builds the live query.
+    "partner": ("Partner level", None),
 }
 
 
-def leaderboard_payload(kind):
-    unit, sql = LEADERBOARDS[kind]
+def leaderboard_sql(kind, digimon):
+    """Top-10 query for a leaderboard type on one realm.
+
+    Digimon-realm rows carry partner columns (current_entry,
+    partner_entry, digimon_level, digimon_exp) after the value column.
+    """
+    partner_cols = f", {PARTNER_SELECT}" if digimon else ""
+    partner_join = PARTNER_JOIN if digimon else ""
+    guild_joins = ("LEFT JOIN guild_member gm ON gm.guid = c.guid "
+                   "LEFT JOIN guild g ON g.guildid = gm.guildid ")
+    base_cols = ("c.name, c.race, c.class, c.level, c.zone, g.name, "
+                 "c.gender")
+    if kind == "partner":
+        return (f"SELECT {base_cols}, s.digimon_level, {PARTNER_SELECT} "
+                "FROM characters c "
+                "JOIN mod_digivice_state s ON s.guid = c.guid "
+                + guild_joins +
+                "WHERE COALESCE(NULLIF(s.current_entry, 0), "
+                "s.partner_entry) IS NOT NULL "
+                "AND COALESCE(NULLIF(s.current_entry, 0), "
+                "s.partner_entry) <> 0 "
+                "ORDER BY s.digimon_level DESC, s.digimon_exp DESC "
+                "LIMIT 10")
+    if kind == "arena":
+        group_partner = (", s.current_entry, s.partner_entry, "
+                         "s.digimon_level, s.digimon_exp") if digimon else ""
+        return (f"SELECT {base_cols}, MAX(atm.personalRating)"
+                f"{partner_cols} "
+                "FROM arena_team_member atm "
+                "JOIN characters c ON c.guid = atm.guid "
+                + partner_join + guild_joins +
+                "GROUP BY c.guid, c.name, c.race, c.class, c.level, "
+                "c.zone, g.name, c.gender" + group_partner + " "
+                "ORDER BY MAX(atm.personalRating) DESC LIMIT 10")
+    value_order = {
+        "level": ("c.level", "c.level DESC, c.totaltime DESC"),
+        "honor": ("c.totalKills", "c.totalKills DESC"),
+        "gold": ("FLOOR(c.money / 10000)", "c.money DESC"),
+    }
+    value, order = value_order[kind]
+    return (f"SELECT {base_cols}, {value}{partner_cols} "
+            "FROM characters c "
+            + partner_join + guild_joins +
+            f"ORDER BY {order} LIMIT 10")
+
+
+def leaderboard_payload(kind, realm_key=DEFAULT_REALM_KEY):
+    realm = get_realm(realm_key)
+    label = characters_label(realm)
+    digimon = realm["key"] == "digimon"
+    unit = LEADERBOARDS[kind][0]
+    if kind == "partner" and not digimon:
+        return {"ok": False, "available": False, "type": kind, "unit": unit,
+                "realm": realm["key"], "realm_name": realm["name"],
+                "rows": [],
+                "message": "Partner leaderboard is only available on "
+                           "Faction Free - Digimon."}
     try:
-        rows = db_query("characters", sql)
+        try:
+            rows = db_query(label, leaderboard_sql(kind, digimon))
+        except DbUnavailable:
+            if not digimon or kind == "partner":
+                raise
+            # Partner table missing/unreadable: rows without partners.
+            rows = db_query(label, leaderboard_sql(kind, False))
     except DbUnavailable:
         return {"ok": False, "available": False, "type": kind, "unit": unit,
+                "realm": realm["key"], "realm_name": realm["name"],
                 "rows": [], "message": "Leaderboard unavailable right now."}
     out = []
     for row in rows:
         entry = character_row(row[:7])
         entry["value"] = _int(row[7]) if len(row) > 7 else 0
+        if digimon:
+            attach_partner(entry, row, 8)
         out.append(entry)
     return {"ok": True, "available": True, "type": kind, "unit": unit,
+            "realm": realm["key"], "realm_name": realm["name"],
             "rows": out}
 
 
 def account_characters(account_id):
-    rows = db_query(
-        "characters",
-        "SELECT name, race, class, level, zone, money, totaltime, online, gender, "
-        "logout_time FROM characters "
-        f"WHERE account = {int(account_id)} ORDER BY level DESC, name ASC")
+    """Characters from both realms, grouped by realm (registry order),
+    each row tagged realm/realm_name. Digimon rows carry their partner.
+    Raises DbUnavailable only when every realm is unreachable."""
     chars = []
-    for name, race, cls, level, zone, money, totaltime, online, gender, logout in rows:
-        race_name, faction = race_info(race)
-        chars.append({
-            "name": name, "level": _int(level), "class": class_name(cls),
-            "race": race_name, "faction": faction,
-            "gender": "female" if _int(gender) == 1 else "male",
-            "zone": zone_name(zone),
-            "gold": _int(money) // 10000, "played_seconds": _int(totaltime),
-            "online": bool(_int(online)), "logout_time": _int(logout) or None,
-        })
+    failures = 0
+    registry = list(realms().values())
+    for realm in registry:
+        label = characters_label(realm)
+        digimon = realm["key"] == "digimon"
+        plain_sql = (
+            "SELECT c.name, c.race, c.class, c.level, c.zone, c.money, "
+            "c.totaltime, c.online, c.gender, c.logout_time "
+            "FROM characters c "
+            f"WHERE c.account = {int(account_id)} "
+            "ORDER BY c.level DESC, c.name ASC")
+        partner_sql = (
+            "SELECT c.name, c.race, c.class, c.level, c.zone, c.money, "
+            "c.totaltime, c.online, c.gender, c.logout_time, "
+            + PARTNER_SELECT + " "
+            "FROM characters c "
+            + PARTNER_JOIN +
+            f"WHERE c.account = {int(account_id)} "
+            "ORDER BY c.level DESC, c.name ASC")
+        try:
+            try:
+                rows = db_query(label, partner_sql if digimon else plain_sql)
+            except DbUnavailable:
+                if not digimon:
+                    raise
+                rows = db_query(label, plain_sql)
+        except DbUnavailable:
+            failures += 1
+            continue
+        for row in rows:
+            (name, race, cls, level, zone, money, totaltime, online,
+             gender, logout) = (list(row) + [None] * 10)[:10]
+            race_name, faction = race_info(race)
+            entry = {
+                "name": name, "level": _int(level), "class": class_name(cls),
+                "race": race_name, "faction": faction,
+                "gender": "female" if _int(gender) == 1 else "male",
+                "zone": zone_name(zone),
+                "gold": _int(money) // 10000,
+                "played_seconds": _int(totaltime),
+                "online": bool(_int(online)),
+                "logout_time": _int(logout) or None,
+                "realm": realm["key"], "realm_name": realm["name"],
+            }
+            if digimon:
+                attach_partner(entry, row, 10)
+            chars.append(entry)
+    if failures and failures == len(registry):
+        raise DbUnavailable("no realm characters DB available")
     return chars
+
+
+PARTNER_ICON_RE = re.compile(r"^/partner-icon/(\d+)\.png$")
+
+
+def partner_icon_path(entry):
+    """PNG path for a partner entry under config partner_icon_dir.
+
+    Entry is digits-only (route regex) and re-normalized through int(),
+    so no path traversal is possible. Relative dirs resolve beside
+    this file.
+    """
+    icon_dir = Path(str(CONFIG.get("partner_icon_dir") or "partner_icons"))
+    if not icon_dir.is_absolute():
+        icon_dir = HERE / icon_dir
+    return icon_dir / f"{int(entry)}.png"
 
 
 # ------------------------------------------------------------ HTTP ----
@@ -727,20 +1043,70 @@ class Handler(BaseHTTPRequestHandler):
         self._cors()
         self.end_headers()
 
+    def _realm_key(self, query):
+        """?realm= value, default descension; None if unknown."""
+        key = (query.get("realm") or [DEFAULT_REALM_KEY])[0].strip().lower()
+        return key if key in realms() else None
+
+    def _partner_icon(self, entry):
+        path = partner_icon_path(entry)
+        try:
+            stat = path.stat()
+            body = path.read_bytes()
+        except OSError:
+            # Page falls back to its initial-letter portrait on 404.
+            return self._json(404, {"ok": False,
+                                    "message": "Partner icon not found."})
+        etag = f'"{stat.st_size}-{int(stat.st_mtime)}"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self._cors()
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=604800")
+        self.send_header("ETag", etag)
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        if path == "/status":
-            return self._json(200, cached("status", 30, status_payload))
-        if path == "/online":
-            return self._json(200, cached("online", 45, online_payload))
-        if path == "/leaderboard":
-            kind = (parse_qs(parsed.query).get("type") or ["level"])[0]
+        query = parse_qs(parsed.query)
+        icon_match = PARTNER_ICON_RE.match(path)
+        if icon_match:
+            return self._partner_icon(icon_match.group(1))
+        if path in ("/status", "/online", "/leaderboard"):
+            realm_key = self._realm_key(query)
+            if realm_key is None:
+                return self._json(400, {"ok": False,
+                                        "message": "Unknown realm."})
+            if path == "/status":
+                return self._json(200, cached(
+                    f"status:{realm_key}", 30,
+                    lambda realm_key=realm_key: status_payload(realm_key)))
+            if path == "/online":
+                return self._json(200, cached(
+                    f"online:{realm_key}", 45,
+                    lambda realm_key=realm_key: online_payload(realm_key)))
+            kind = (query.get("type") or ["level"])[0]
             if kind not in LEADERBOARDS:
                 return self._json(400, {"ok": False,
                                         "message": "Unknown leaderboard type."})
-            return self._json(200, cached(f"lb:{kind}", 60,
-                                          lambda: leaderboard_payload(kind)))
+            if kind == "partner" and realm_key != "digimon":
+                return self._json(400, {
+                    "ok": False,
+                    "message": "Partner leaderboard is only available on "
+                               "Faction Free - Digimon."})
+            return self._json(200, cached(
+                f"lb:{realm_key}:{kind}", 60,
+                lambda kind=kind, realm_key=realm_key:
+                    leaderboard_payload(kind, realm_key)))
         if path == "/account/characters":
             account = self._account()
             if not account:
@@ -868,4 +1234,9 @@ if __name__ == "__main__":
     print(f"  mysql client: {mysql_exe() or 'NOT FOUND - DB endpoints unavailable'}")
     conf = db_conf()
     print(f"  DB config: {', '.join(sorted(conf)) or 'NOT FOUND'}")
+    print("  realms: " + ", ".join(
+        f"{r['key']} ({r['name']}, port {r['port']}, {r['characters_db']})"
+        for r in realms().values()))
+    print(f"  partner species: {len(SPECIES)} names, "
+          f"icons in {partner_icon_path(0).parent}")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

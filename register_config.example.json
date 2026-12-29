@@ -7,5 +7,22 @@
   ],
   "invite_code": "",
   "rate_limit_per_hour": 5,
-  "login_rate_limit_per_hour": 20
+  "login_rate_limit_per_hour": 20,
+  "realms": [
+    {
+      "characters_db": "acore_characters",
+      "id": 1,
+      "key": "descension",
+      "name": "Goose's Descension",
+      "port": 8085
+    },
+    {
+      "characters_db": "acore_characters_factionfree",
+      "id": 4,
+      "key": "digimon",
+      "name": "Faction Free - Digimon",
+      "port": 8088
+    }
+  ],
+  "partner_icon_dir": "partner_icons"
 }

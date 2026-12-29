@@ -105,6 +105,30 @@ body.logged-in .auth-btns{display:none}
   background:linear-gradient(0deg,rgba(0,0,0,.82),transparent);padding:10px 6px 3px;text-align:left}
 .wall-thumb.on{border-color:var(--gold-hi);box-shadow:0 0 0 2px rgba(212,175,55,.4),0 6px 18px rgba(0,0,0,.5)}
 
+/* ---------- realm selector + partner chip ---------- */
+.realm-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 22px}
+.realm-picker .lbl{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#c9cfd4;text-shadow:0 1px 6px #000}
+.realm-seg{display:flex;background:rgba(6,9,12,.72);border:1px solid #3d4a57;border-radius:11px;overflow:hidden;backdrop-filter:blur(8px)}
+.realm-seg button{background:none;border:0;color:var(--muted);padding:10px 18px;font-weight:800;font-size:15px;min-height:44px;white-space:nowrap}
+.realm-seg button:hover{color:var(--text)}
+.realm-seg button.on{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:var(--accent-ink)}
+#stRealm{font-size:27px;line-height:1.25}
+#statusDetailGrid.solo{grid-template-columns:1fr}
+#lbSeg{flex-wrap:wrap}
+.partner-chip{display:inline-flex;align-items:center;gap:7px;margin-top:5px;max-width:100%;
+  background:rgba(94,200,230,.12);border:1px solid rgba(94,200,230,.45);color:#cdeef7;
+  border-radius:999px;padding:2px 11px 2px 3px;font-size:13px;font-weight:700;white-space:nowrap}
+.partner-icon{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;
+  background:linear-gradient(150deg,var(--frost),#2c5a6b);color:#04222e;font-family:Cinzel,serif;font-size:13px;font-weight:800}
+.partner-icon img{width:100%;height:100%;object-fit:cover;display:block}
+.partner-name{overflow:hidden;text-overflow:ellipsis}
+.pod .partner-chip{margin-top:10px}
+.char-card .partner-chip{margin-top:7px}
+.realm-group-title{grid-column:1/-1;font-size:22px;margin:12px 0 0;color:#f2e9d2}
+.realm-group-title:first-child{margin-top:0}
+.realm-group-title span{font-family:"Alegreya Sans",sans-serif;font-size:14px;font-weight:700;color:var(--muted)}
+.realm-group-empty{grid-column:1/-1}
+
 /* ---------- sections ---------- */
 section{padding:74px 0 8px}
 .sec-head{display:flex;align-items:end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
@@ -281,6 +305,10 @@ footer p{max-width:720px;margin:12px auto 0}
   .wall-thumb{width:calc(25% - 8px);height:52px}
   section{padding-top:56px}
   .realmlist code{white-space:normal;word-break:break-all;font-size:13px}
+  .realm-picker .lbl{flex-basis:100%}
+  .realm-seg{width:100%}
+  .realm-seg button{flex:1;padding:10px 6px;font-size:13.5px;white-space:normal}
+  #lbSeg button{padding:9px 11px;font-size:13.5px}
 }
 @media (max-width:480px){
   .g4,.tool-grid{grid-template-columns:1fr}
@@ -332,7 +360,14 @@ footer p{max-width:720px;margin:12px auto 0}
     <span class="hero-kicker" id="heroKicker"><span class="dot"></span> <span id="heroKickerText">Checking realm status…</span></span>
     <h1>DESCENSION</h1>
     <p class="tag">Descend into Azeroth. Forge a legend that's entirely your own.</p>
-    <p class="sub">A custom World of Warcraft realm run by players, for players — create a free account, set your realmlist, and you're in. No queues, no nonsense.</p>
+    <p class="sub">Two custom World of Warcraft realms run by players, for players — Goose's Descension with custom classes, and Faction Free - Digimon with a Digimon partner at your side. One free account works on both.</p>
+    <div class="realm-picker">
+      <span class="lbl">Choose your realm</span>
+      <div class="realm-seg" role="group" aria-label="Select realm">
+        <button type="button" class="on" data-realm="descension" aria-pressed="true">Goose's Descension</button>
+        <button type="button" data-realm="digimon" aria-pressed="false">Faction Free - Digimon</button>
+      </div>
+    </div>
     <div class="hero-ctas">
       <button class="btn btn-gold" data-auth="register" type="button">Create Free Account</button>
       <a class="btn btn-ghost" href="#play">How to Play</a>
@@ -370,8 +405,8 @@ footer p{max-width:720px;margin:12px auto 0}
     <div class="panel stat-card"><span class="ic">Accounts</span><b id="stAccounts">—</b><p>Registered Descension accounts.</p></div>
     <div class="panel stat-card"><span class="ic">Characters</span><b id="stChars">—</b><p>Heroes created on the realm.</p></div>
   </div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="panel">
+  <div class="grid g2" id="statusDetailGrid" style="margin-top:16px">
+    <div class="panel" id="factionPanel">
       <h3 style="font-size:19px;margin-bottom:14px">Faction Balance</h3>
       <div class="faction-bar"><div class="a" id="factionA" style="width:50%">Alliance · —</div><div class="h" id="factionH" style="width:50%">Horde · —</div></div>
       <p style="color:var(--muted);font-size:14.5px;margin:12px 0 0" id="factionNote">Who's holding the realm right now.</p>
@@ -379,9 +414,12 @@ footer p{max-width:720px;margin:12px auto 0}
     <div class="panel">
       <h3 style="font-size:19px;margin-bottom:14px">Realm Details</h3>
       <dl class="kv">
+        <dt>Realm</dt><dd id="realmDetailName">Goose's Descension</dd>
         <dt>Client</dt><dd>Wrath of the Lich King 3.3.5a</dd>
-        <dt>Realm type</dt><dd>Custom classes</dd>
+        <dt>Realm type</dt><dd id="realmDetailType">Custom classes</dd>
         <dt>Rates</dt><dd>Custom</dd>
+        <dt id="partnerTamersLabel" style="display:none">Tamers with partners</dt><dd id="partnerTamers" style="display:none">—</dd>
+        <dt id="topPartnerLabel" style="display:none">Top partner level</dt><dd id="topPartnerLevel" style="display:none">—</dd>
         <dt>Realmlist</dt><dd>wow.gamingwithgoose.com</dd>
       </dl>
     </div>
@@ -419,6 +457,7 @@ footer p{max-width:720px;margin:12px auto 0}
       <button type="button" data-lb="honor">Honor Kills</button>
       <button type="button" data-lb="arena">Arena Rating</button>
       <button type="button" data-lb="gold">Richest</button>
+      <button type="button" data-lb="partner" id="lbPartnerTab" style="display:none">Top Partner</button>
     </div>
   </div>
   <div class="rule"></div>
@@ -441,7 +480,7 @@ footer p{max-width:720px;margin:12px auto 0}
       <h3>Your legend, managed here</h3>
       <p>Log in with the same username and password you use in game to unlock your account panel:</p>
       <ul>
-        <li>See all your characters, gold and playtime</li>
+        <li>See all your characters on both realms, gold and playtime</li>
         <li>Change your password for site &amp; game</li>
         <li>More account tools as the realm grows</li>
         <li>Track your leaderboard standing</li>
@@ -495,7 +534,7 @@ footer p{max-width:720px;margin:12px auto 0}
         <li><b>Download the manager <a href="https://github.com/Corfirean/coa-server-manager/releases/latest" target="_blank" rel="noopener" style="color:var(--accent-hi);text-decoration:underline">HERE</a></b><span>Grab the CoA Manager and follow its setup instructions to install the client.</span></li>
         <li><b>Install the custom race addon</b><span>Descension uses custom races — install the custom race addon through the manager too, or characters won't display right.</span></li>
         <li><b>Set your realmlist</b><span>Open <code>Data/enUS/realmlist.wtf</code> and replace its contents with the line below.</span></li>
-        <li><b>Log in &amp; roll your hero</b><span>Launch WoW.exe, sign in, and pick your custom class.</span></li>
+        <li><b>Log in &amp; roll your hero</b><span>Launch WoW.exe, sign in, and pick your realm — Goose's Descension for custom classes, or Faction Free - Digimon to adventure with a Digimon partner.</span></li>
       </ol>
       <div class="realmlist" style="margin-top:0">
         <code>set realmlist wow.gamingwithgoose.com</code>
@@ -518,8 +557,8 @@ footer p{max-width:720px;margin:12px auto 0}
   <div class="rule"></div>
   <div class="grid g3">
     <article class="panel news-card"><img data-img="dalaran" src="" alt="Dalaran's violet towers">
-      <div class="in"><span class="tagline">Announcement</span><h3>The realm is open</h3>
-      <p>Registration is live and the gates of Northrend stand open. Roll your first hero and claim your name before someone else does.</p></div></article>
+      <div class="in"><span class="tagline">Announcement</span><h3>Two realms, one account</h3>
+      <p>Faction Free - Digimon is open alongside Goose's Descension. Pick either realm at character creation — your account works on both, and on Faction Free a Digimon partner fights at your side.</p></div></article>
     <article class="panel news-card"><img data-img="pano" src="" alt="Heroes and villains of Azeroth in battle">
       <div class="in"><span class="tagline">Realm</span><h3>Custom classes, your way</h3>
       <p>Descension runs custom classes on a Wrath-era world. Pick a path nobody else is playing and make it yours.</p></div></article>
@@ -671,28 +710,138 @@ function badge(f) {
 }
 function num(v) { return v == null ? "—" : Number(v).toLocaleString(); }
 
+/* ---------- realms ---------- */
+var REALMS = {
+  descension: {name: "Goose's Descension", type: "Custom classes"},
+  digimon: {name: "Faction Free - Digimon", type: "Faction Free + Digimon partners"}
+};
+var currentRealm = "descension";
+try {
+  var savedRealm = localStorage.getItem("descension_realm");
+  if (savedRealm && REALMS[savedRealm]) currentRealm = savedRealm;
+} catch (e) {}
+function realmName() { return REALMS[currentRealm].name; }
+/* Old API ignores ?realm= and sends no realm tag: only trust an untagged
+   payload for the default realm, so Digimon views degrade to unavailable. */
+function realmMatches(d, requested) {
+  if (d && d.realm) return d.realm === requested;
+  if (d && d.realm_name) return d.realm_name === REALMS[requested].name;
+  return requested === "descension";
+}
+function partnerOf(r) {
+  if (!r) return null;
+  var p = r.partner;
+  if (p && typeof p === "object") {
+    return {
+      entry: p.entry != null ? p.entry
+        : (p.partner_entry != null ? p.partner_entry : p.current_entry),
+      name: p.name || p.species || "",
+      level: p.level != null ? p.level : p.digimon_level,
+      icon: p.icon || ""
+    };
+  }
+  var e = r.partner_entry != null ? r.partner_entry : r.current_entry;
+  if (e == null && !r.partner_name) return null;
+  return {entry: e, name: r.partner_name || "",
+          level: r.partner_level != null ? r.partner_level : r.digimon_level,
+          icon: r.partner_icon || ""};
+}
+function partnerChip(r, force) {
+  if (!force && currentRealm !== "digimon") return "";
+  var p = partnerOf(r);
+  if (!p || (!p.entry && !p.name)) return "";
+  var name = p.name || "Partner";
+  var initial = String(name).charAt(0).toUpperCase();
+  if (!/[A-Z0-9]/.test(initial)) initial = "?";
+  var entry = parseInt(p.entry, 10), url = "";
+  if (entry > 0) url = API_BASE + "/partner-icon/" + entry + ".png";
+  else if (p.icon)
+    url = /^https?:\/\//.test(p.icon) ? p.icon
+      : (p.icon.charAt(0) === "/" ? API_BASE + p.icon : p.icon);
+  var icon = url
+    ? '<span class="partner-icon"><img src="' + esc(url) + '" alt="' + esc(name) +
+      '" loading="lazy" onerror="this.parentNode.textContent=\'' + initial + '\'"></span>'
+    : '<span class="partner-icon">' + initial + "</span>";
+  var lvl = (p.level != null && p.level !== "") ? " · Lv " + esc(p.level) : "";
+  return '<span class="partner-chip" title="Partner: ' + esc(name) + '">' + icon +
+    '<span class="partner-name">' + esc(name) + lvl + "</span></span>";
+}
+function applyRealmUI() {
+  $$(".realm-seg button").forEach(function (b) {
+    var on = b.dataset.realm === currentRealm;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var digi = currentRealm === "digimon";
+  $("#factionPanel").style.display = digi ? "none" : "";
+  $("#statusDetailGrid").classList.toggle("solo", digi);
+  $("#lbPartnerTab").style.display = digi ? "" : "none";
+  $("#factionSeg").style.display = digi ? "none" : "";
+  if (digi && factionFilter !== "all") {
+    factionFilter = "all";
+    $$("#factionSeg button").forEach(function (x) {
+      x.classList.toggle("on", x.dataset.f === "all");
+    });
+  }
+  ["partnerTamersLabel", "partnerTamers", "topPartnerLabel", "topPartnerLevel"]
+    .forEach(function (id) {
+      document.getElementById(id).style.display = digi ? "" : "none";
+    });
+  $("#realmDetailName").textContent = realmName();
+  $("#realmDetailType").textContent = REALMS[currentRealm].type;
+  document.body.classList.toggle("realm-digimon", digi);
+}
+function setRealm(key) {
+  if (!REALMS[key] || key === currentRealm) { applyRealmUI(); return; }
+  currentRealm = key;
+  try { localStorage.setItem("descension_realm", key); } catch (e) {}
+  if (key !== "digimon" && currentLB === "partner") {
+    currentLB = "level";
+    $$("#lbSeg button").forEach(function (x) {
+      x.classList.toggle("on", x.dataset.lb === "level");
+    });
+  }
+  applyRealmUI();
+  $("#statusPillText").textContent = "Checking " + realmName() + "…";
+  $("#heroKickerText").textContent = "Checking " + realmName() + " status…";
+  $("#playerCount").textContent = "Loading…";
+  $("#playerRows").innerHTML = '<div class="empty">Loading online players…</div>';
+  loadStatus();
+  loadOnline();
+  loadLB(currentLB);
+}
+$$(".realm-seg").forEach(function (seg) {
+  seg.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (b) setRealm(b.dataset.realm);
+  });
+});
+
 /* ---------- server status ---------- */
 function renderStatus(d) {
   var online = !!(d && d.online);
   var players = d && d.players_online != null ? d.players_online : null;
-  $("#statusPillText").textContent = online
-    ? "Realm Online" + (players != null ? " · " + players + " playing" : "")
-    : "Realm Offline";
+  $("#statusPillText").textContent = realmName() + (online
+    ? " · Online" + (players != null ? " · " + players + " playing" : "")
+    : " · Offline");
   $("#heroKickerText").textContent = online
-    ? (players != null ? "Realm online — " + players + " heroes in Azeroth now"
-                       : "Realm online")
-    : "Realm is offline right now — check back soon";
+    ? (realmName() + " online" + (players != null
+        ? " — " + players + " heroes in Azeroth now" : ""))
+    : realmName() + " is offline right now — check back soon";
   $("#hsOnline").textContent = num(players);
   $("#hsAccounts").textContent = num(d && d.accounts);
   $("#hsChars").textContent = num(d && d.characters);
   $("#hsRealm").textContent = online ? "Online" : "Offline";
-  $("#stRealm").innerHTML = online
-    ? '<span class="online-dot">●</span> Online' : "○ Offline";
+  $("#stRealm").innerHTML = (online
+    ? '<span class="online-dot">●</span> ' : "○ ") + esc(realmName());
   $("#stRealmNote").textContent = online
-    ? "Accepting logins." : "The worldserver isn't answering right now.";
+    ? "Online — accepting logins."
+    : "Offline — the worldserver isn't answering right now.";
   $("#stOnline").textContent = num(players);
   $("#stAccounts").textContent = num(d && d.accounts);
   $("#stChars").textContent = num(d && d.characters);
+  $("#partnerTamers").textContent = num(d && d.partner_tamers);
+  $("#topPartnerLevel").textContent = num(d && d.top_partner_level);
   var a = d && d.alliance_online, h = d && d.horde_online;
   if (a != null && h != null && (a + h) > 0) {
     var pct = Math.round(a / (a + h) * 100);
@@ -709,15 +858,19 @@ function renderStatus(d) {
   }
 }
 function loadStatus() {
-  apiFetch("/status").then(function (d) {
-    if (!d || d._status >= 400) throw new Error("status unavailable");
+  var requested = currentRealm;
+  apiFetch("/status?realm=" + encodeURIComponent(requested)).then(function (d) {
+    if (requested !== currentRealm) return;
+    if (!d || d._status >= 400 || !realmMatches(d, requested))
+      throw new Error("status unavailable");
     renderStatus(d);
   }).catch(function () {
+    if (requested !== currentRealm) return;
     renderStatus(null);
-    $("#statusPillText").textContent = "Status unavailable";
-    $("#heroKickerText").textContent = "Realm status unavailable";
-    $("#stRealm").textContent = "Unavailable";
-    $("#stRealmNote").textContent = "Couldn't reach the status service.";
+    $("#statusPillText").textContent = realmName() + " · Status unavailable";
+    $("#heroKickerText").textContent = realmName() + " status unavailable";
+    $("#hsRealm").textContent = "—";
+    $("#stRealmNote").textContent = "Couldn't reach the status service for this realm.";
   });
 }
 
@@ -728,24 +881,30 @@ function renderPlayers() {
   if (!playersAvailable) {
     $("#playerCount").textContent = "";
     $("#playerRows").innerHTML =
-      '<div class="empty">Online list unavailable right now — the realm may be offline or restarting.</div>';
+      '<div class="empty">Online list for ' + esc(realmName()) +
+      ' unavailable right now — the realm may be offline or restarting.</div>';
     return;
   }
   var list = PLAYERS.filter(function (p) {
     if (factionFilter !== "all" && p.faction !== factionFilter) return false;
     if (!q) return true;
-    return (p.name + " " + p.class + " " + p.zone + " " + (p.guild || ""))
+    var partner = partnerOf(p);
+    return (p.name + " " + p.class + " " + p.zone + " " + (p.guild || "") +
+            " " + (partner ? partner.name : ""))
       .toLowerCase().indexOf(q) > -1;
   });
   $("#playerCount").textContent = PLAYERS.length === 0
-    ? "Nobody online right now."
-    : "Showing " + list.length + " of " + PLAYERS.length + " online";
+    ? "Nobody online on " + realmName() + " right now."
+    : "Showing " + list.length + " of " + PLAYERS.length +
+      " online on " + realmName();
   var html = '<div class="row head"><span>Character</span><span>Level</span><span>Zone</span><span>Guild</span><span style="text-align:right">Faction</span></div>';
   if (!list.length) html += '<div class="empty">No heroes match that search. Try another name or zone.</div>';
   list.forEach(function (p) {
+    var chip = partnerChip(p);
     html += '<div class="row"><span class="who">' + portrait(p.name, p.class, p.race, p.gender) +
       '<span><span class="name">' + esc(p.name) + '</span><br><span class="cls" style="color:' +
-      (CLASS_COLORS[p.class] || "#aaa") + '">' + esc(p.class) + " · " + esc(p.race) + "</span></span></span>" +
+      (CLASS_COLORS[p.class] || "#aaa") + '">' + esc(p.class) + " · " + esc(p.race) + "</span>" +
+      (chip ? "<br>" + chip : "") + "</span></span>" +
       '<span class="lvl">' + esc(p.level) + '</span><span class="zone">' + esc(p.zone) +
       '</span><span class="guild">' + (p.guild ? "&lt;" + esc(p.guild) + "&gt;" : "—") +
       "</span>" + badge(p.faction) + "</div>";
@@ -753,14 +912,18 @@ function renderPlayers() {
   $("#playerRows").innerHTML = html;
 }
 function loadOnline() {
-  apiFetch("/online").then(function (d) {
-    playersAvailable = !!(d && d.available);
-    PLAYERS = (d && d.players) || [];
+  var requested = currentRealm;
+  apiFetch("/online?realm=" + encodeURIComponent(requested)).then(function (d) {
+    if (requested !== currentRealm) return;
+    playersAvailable = !!(d && d.available) && realmMatches(d, requested);
+    PLAYERS = playersAvailable ? (d.players || []) : [];
     renderPlayers();
   }).catch(function () {
+    if (requested !== currentRealm) return;
     playersAvailable = false; PLAYERS = []; renderPlayers();
   });
 }
+
 $("#playerSearch").addEventListener("input", renderPlayers);
 $("#factionSeg").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
@@ -769,14 +932,17 @@ $("#factionSeg").addEventListener("click", function (e) {
 });
 
 /* ---------- leaderboards ---------- */
-var LB_UNITS = {level: "Level", honor: "Honor kills", arena: "Arena rating", gold: "Gold"};
+var LB_UNITS = {level: "Level", honor: "Honor kills", arena: "Arena rating",
+                gold: "Gold", partner: "Partner level"};
+var currentLB = "level";
 function renderLB(kind, d) {
   var unit = (d && d.unit) || LB_UNITS[kind];
   var rows = (d && d.rows) || [];
   if (!d || !d.available) {
     $("#podium").innerHTML = "";
     $("#lbRows").innerHTML =
-      '<div class="empty">Leaderboard unavailable right now — the realm may be offline or restarting.</div>';
+      '<div class="empty">Leaderboard for ' + esc(realmName()) +
+      ' unavailable right now — the realm may be offline or restarting.</div>';
     return;
   }
   if (!rows.length) {
@@ -784,34 +950,55 @@ function renderLB(kind, d) {
     $("#lbRows").innerHTML = '<div class="empty">No standings yet — be the first name here.</div>';
     return;
   }
+  function rowValue(r) {
+    if (r.value != null) return r.value;
+    var p = partnerOf(r);
+    return p && p.level != null ? p.level : 0;
+  }
   function fmt(v) { return kind === "gold" ? Number(v).toLocaleString() + "g"
                                             : Number(v).toLocaleString(); }
   var pod = "", rest = "";
   rows.slice(0, 3).forEach(function (r, i) {
+    var chip = partnerChip(r);
     pod += '<div class="panel pod"><div class="rank">' + ["I", "II", "III"][i] + "</div>" +
       portrait(r.name, r.class, r.race, r.gender) + "<h3>" + esc(r.name) + '</h3><div class="cls" style="color:' +
       (CLASS_COLORS[r.class] || "#aaa") + '">' + esc(r.class) + "</div>" +
+      (chip ? "<div>" + chip + "</div>" : "") +
       '<div style="margin-top:8px">' + badge(r.faction) + "</div>" +
-      '<div class="score">' + fmt(r.value) + "<small>" + esc(unit) + "</small></div></div>";
+      '<div class="score">' + fmt(rowValue(r)) + "<small>" + esc(unit) + "</small></div></div>";
   });
   rows.slice(3).forEach(function (r, i) {
+    var chip = partnerChip(r);
     rest += '<div class="row lb-row"><span class="pos">' + (i + 4) + "</span>" +
       '<span class="who">' + portrait(r.name, r.class, r.race, r.gender) +
       '<span><span class="name">' + esc(r.name) + '</span><br><span class="cls" style="color:' +
-      (CLASS_COLORS[r.class] || "#aaa") + '">' + esc(r.class) + "</span></span></span>" +
+      (CLASS_COLORS[r.class] || "#aaa") + '">' + esc(r.class) + "</span>" +
+      (chip ? "<br>" + chip : "") + "</span></span>" +
       '<span class="guild">' + badge(r.faction) + '</span><span class="val">' +
-      fmt(r.value) + "</span></div>";
+      fmt(rowValue(r)) + "</span></div>";
   });
   $("#podium").innerHTML = pod;
   $("#lbRows").innerHTML = rest ||
     '<div class="empty">Only the podium is filled so far.</div>';
 }
 function loadLB(kind) {
+  if (kind === "partner" && currentRealm !== "digimon") kind = "level";
+  currentLB = kind;
+  var requested = currentRealm;
+  $("#podium").innerHTML = "";
   $("#lbRows").innerHTML = '<div class="empty">Loading leaderboard…</div>';
-  apiFetch("/leaderboard?type=" + kind)
-    .then(function (d) { renderLB(kind, d); })
-    .catch(function () { renderLB(kind, null); });
+  apiFetch("/leaderboard?type=" + encodeURIComponent(kind) +
+           "&realm=" + encodeURIComponent(requested))
+    .then(function (d) {
+      if (requested !== currentRealm || kind !== currentLB) return;
+      renderLB(kind, realmMatches(d, requested) ? d : null);
+    })
+    .catch(function () {
+      if (requested !== currentRealm || kind !== currentLB) return;
+      renderLB(kind, null);
+    });
 }
+
 $("#lbSeg").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   $$("#lbSeg button").forEach(function (x) { x.classList.toggle("on", x === b); });
@@ -919,6 +1106,21 @@ function fmtPlayed(sec) {
   var m = Math.floor(sec % 3600 / 60);
   return h > 0 ? h + "h " + m + "m" : m + "m";
 }
+function charCard(c) {
+  var seen = c.online ? "Online now"
+    : (c.logout_time ? "Last seen " + new Date(c.logout_time * 1000).toLocaleDateString()
+                     : "Not played yet");
+  var chip = partnerChip(c, c.realm === "digimon" || !!partnerOf(c));
+  return '<div class="panel char-card"><div class="top">' + portrait(c.name, c.class, c.race, c.gender) +
+    "<div><h3>" + esc(c.name) + '</h3><div class="meta">Level ' + esc(c.level) +
+    ' · <span style="color:' + (CLASS_COLORS[c.class] || "#aaa") + '">' + esc(c.class) +
+    "</span> · " + esc(c.race) + " · " + esc(c.faction) + "</div>" +
+    '<div class="meta">' + esc(c.zone) + " — " + esc(seen) + "</div>" +
+    (chip ? "<div>" + chip + "</div>" : "") + "</div></div>" +
+    '<div class="stats"><div><b>' + esc(c.level) + "</b><span>Level</span></div>" +
+    "<div><b>" + Number(c.gold).toLocaleString() + "g</b><span>Gold</span></div>" +
+    "<div><b>" + fmtPlayed(c.played_seconds) + "</b><span>Played</span></div></div></div>";
+}
 function loadCharacters() {
   $("#charGrid").innerHTML = '<div class="empty">Loading characters…</div>';
   apiFetch("/account/characters", {auth: true}).then(function (d) {
@@ -932,24 +1134,37 @@ function loadCharacters() {
         esc(d.message || "Character list unavailable right now.") + "</div>";
       return;
     }
-    if (!d.characters.length) {
+    var chars = d.characters || [];
+    if (!chars.length) {
       $("#charGrid").innerHTML =
-        '<div class="empty">No characters yet — log into the game and roll your first hero.</div>';
+        '<div class="empty realm-group-empty">No characters yet on either realm — log into the game and roll your first hero.</div>';
       return;
     }
-    $("#charGrid").innerHTML = d.characters.map(function (c) {
-      var seen = c.online ? "Online now"
-        : (c.logout_time ? "Last seen " + new Date(c.logout_time * 1000).toLocaleDateString()
-                         : "Not played yet");
-      return '<div class="panel char-card"><div class="top">' + portrait(c.name, c.class, c.race, c.gender) +
-        "<div><h3>" + esc(c.name) + '</h3><div class="meta">Level ' + esc(c.level) +
-        ' · <span style="color:' + (CLASS_COLORS[c.class] || "#aaa") + '">' + esc(c.class) +
-        "</span> · " + esc(c.race) + " · " + esc(c.faction) + "</div>" +
-        '<div class="meta">' + esc(c.zone) + " — " + esc(seen) + "</div></div></div>" +
-        '<div class="stats"><div><b>' + esc(c.level) + "</b><span>Level</span></div>" +
-        "<div><b>" + Number(c.gold).toLocaleString() + "g</b><span>Gold</span></div>" +
-        "<div><b>" + fmtPlayed(c.played_seconds) + "</b><span>Played</span></div></div></div>";
-    }).join("");
+    var tagged = chars.some(function (c) { return !!c.realm; });
+    var groups = [
+      {key: "descension", name: REALMS.descension.name, chars: []},
+      {key: "digimon", name: REALMS.digimon.name, chars: []}
+    ];
+    chars.forEach(function (c) {
+      var key = c.realm || "descension", group = null;
+      groups.forEach(function (g) { if (g.key === key) group = g; });
+      if (!group) {
+        group = {key: key, name: c.realm_name || key, chars: []};
+        groups.push(group);
+      }
+      group.chars.push(c);
+    });
+    var html = "";
+    groups.forEach(function (g) {
+      if (!tagged && g.key !== "descension") return;
+      html += '<h3 class="realm-group-title">' + esc(g.name) + " <span>· " +
+        g.chars.length + (g.chars.length === 1 ? " character" : " characters") +
+        "</span></h3>";
+      html += g.chars.length
+        ? g.chars.map(charCard).join("")
+        : '<div class="empty realm-group-empty">No characters on this realm yet.</div>';
+    });
+    $("#charGrid").innerHTML = html;
   }).catch(function () {
     $("#charGrid").innerHTML =
       '<div class="empty">Couldn\'t reach the server for your character list.</div>';
@@ -1035,9 +1250,10 @@ $("#pwForm").addEventListener("submit", function (e) {
 });
 
 /* ---------- boot ---------- */
+applyRealmUI();
 loadStatus();
 loadOnline();
-loadLB("level");
+loadLB(currentLB);
 setInterval(loadStatus, 60000);
 setInterval(loadOnline, 60000);
 var savedUser = localStorage.getItem("descension_user");
