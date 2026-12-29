@@ -1,7 +1,7 @@
 /* CoA character-create race icons (Interface\Icons\CoA_Race_*.blp extracted
    to race-icons/*.png). Overrides portrait() to use the exact icon the
-   character-create screen shows, falling back to the generic zamimg race
-   icon, then the initial letter. */
+   character-create screen shows (gender variant when the client has
+   one, otherwise the base CoA icon; never a vanilla approximation). */
 var COA_RACE_ICONS = {
   "Alpha Goblin":"CoA_Race_AlphaGoblin","Alpha Worgen":"CoA_Race_AlphaWorgen",
   "Arakkoa":"Race_Arakkoa_Male","Banshee":"CoA_Race_Banshee",
@@ -59,34 +59,20 @@ var COA_RACE_GENDER_ICONS = {
   "Sylvari":{"male":"CoA_RaceG_SYLVARIALLIANCE_MALE","female":"CoA_RaceG_SYLVARIALLIANCE_FEMALE"},
   "Venthyr":{"male":"CoA_RaceG_VENTHYRHORDE_MALE","female":"CoA_RaceG_VENTHYRHORDE_FEMALE"}
 };
-/* Races whose single CoA icon reads male but which have a real female
-   retail race icon (exact race or its parent race). Female characters
-   of these use the female icon; other custom races keep the CoA icon
-   rather than a wrong-race approximation (e.g. Sethrak != troll). */
-var COA_FEMALE_RETAIL_ICON = {
-  "Broken":1,"Dark Iron Dwarf":1,"Dracthyr":1,"High Elf":1,
-  "Highmountain Tauren":1,"Illidari Blood Elf":1,"Illidari Night Elf":1,
-  "Kul Tiran":1,"Lightforged Draenei":1,"Mag'har Orc":1,"Mechagnome":1,
-  "Nightborne":1,"Pandaren":1,"Void Elf":1,"Vulpera":1,"Worgen":1,
-  "Zandalari Troll":1
-};
 (function () {
   var origPortrait = window.portrait;
   if (typeof origPortrait !== "function") return;
   window.portrait = function (name, cls, race, gender) {
     var coa = COA_RACE_ICONS[race];
     if (!coa) return origPortrait(name, cls, race, gender);
-    var zam = (typeof RACE_ICONS !== "undefined" && RACE_ICONS[race])
-      ? "https://wow.zamimg.com/images/wow/icons/large/race_" + RACE_ICONS[race] +
-        "_" + (gender === "female" ? "female" : "male") + ".jpg" : "";
     var g = (gender === "female") ? "female" : "male";
     var gendered = COA_RACE_GENDER_ICONS[race];
     if (gendered && gendered[g]) coa = gendered[g];
-    var coaUrl = "race-icons/" + coa + ".png";
-    var primary = coaUrl, fallback = zam;
-    if (g === "female" && !gendered && COA_FEMALE_RETAIL_ICON[race] && zam) {
-      primary = zam; fallback = coaUrl;
-    }
+    /* Custom races always use the CoA character-create icon: the real
+       gender variant when the client has one, otherwise the base CoA
+       icon. Never a vanilla/retail approximation. */
+    var primary = "race-icons/" + coa + ".png";
+    var fallback = "race-icons/" + COA_RACE_ICONS[race] + ".png";
     var letter = String(name || "?").charAt(0).toUpperCase();
     return '<span class="portrait" style="background:#111;overflow:hidden;padding:0">' +
       '<img src="' + primary + '" alt="' +
