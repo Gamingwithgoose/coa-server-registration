@@ -1,6 +1,44 @@
 {
   "entries": [
     {
+      "version": "2026.12.29-1",
+      "date": "December 29, 2026",
+      "title": "Evolution Refinements",
+      "sections": [
+        {
+          "heading": "Digimon Partners",
+          "items": [
+            "Digivolving and de-digivolving now reset your partner to level 1, as in the Digimon games. Each evolution permanently strengthens your partner, so every cycle makes them stronger than before.",
+            "Evolution now plays a proper transformation sequence instead of instantly swapping forms.",
+            "Evolution requirements are now shown as a checklist in the Digivice, with each requirement checked off as it is met."
+          ]
+        },
+        {
+          "heading": "Combat",
+          "items": [
+            "Fixed an issue where the Finisher could fail to cast when the meter reached 100%.",
+            "Signature attacks now display the portrait of the Digimon using them.",
+            "Partner melee attacks now have a more fitting roar sound effect.",
+            "Fixed attack rearranging so equipped skills update correctly on the pet bar."
+          ]
+        },
+        {
+          "heading": "Items",
+          "items": [
+            "Digi-Eggs now display their proper icons."
+          ]
+        },
+        {
+          "heading": "Website",
+          "items": [
+            "Realm status now shows offline realms in red.",
+            "Fixed the Online Players and Leaderboards pages failing to load.",
+            "Custom race icons now display female variants where available."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.28.2",
       "date": "December 28, 2026",
       "title": "World of Digimon",
