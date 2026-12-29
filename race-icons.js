@@ -49,7 +49,14 @@ var COA_RACE_ICONS = {
 };
 /* Gender variants that actually exist in the client (CoA_RaceG_*). */
 var COA_RACE_GENDER_ICONS = {
+  "Arakkoa":{"male":"Race_Arakkoa_Male","female":"Race_Arakkoa_Female"},
   "Centaur":{"male":"CoA_RaceG_CENTAURALLIANCE_MALE","female":"CoA_RaceG_CENTAURALLIANCE_FEMALE"},
+  "Darkfallen":{"male":"UI-CharacterCreate-DarkfallenMale","female":"UI-CharacterCreate-DarkfallenFemale"},
+  "Drakkin":{"male":"ui-charactercreate-drakkinalliancemale","female":"ui-charactercreate-drakkinalliancefemale"},
+  "Earthen":{"male":"UI-CharacterCreate-EarthenMale","female":"UI-CharacterCreate-EarthenFemale"},
+  "Haranir":{"male":"UI-CharacterCreate-HaranirMale","female":"UI-CharacterCreate-HaranirFemale"},
+  "Highmountain Tauren":{"male":"UI-CharacterCreate-HighmountainTaurenMale","female":"UI-CharacterCreate-HighmountainTaurenFemale"},
+  "Sethrak":{"male":"UI-CharacterCreate-SethrakAllianceMale","female":"UI-CharacterCreate-SethrakAllianceFemale"},
   "Drakonid":{"male":"CoA_RaceG_DRAKONIDALLIANCE_MALE"},
   "Ethereal":{"male":"CoA_RaceG_ETHEREALALLIANCE_MALE","female":"CoA_RaceG_ETHEREALALLIANCE_FEMALE"},
   "Furbolg":{"male":"CoA_RaceG_FURBOLG_MALE"},
