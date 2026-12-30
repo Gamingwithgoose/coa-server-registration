@@ -1,6 +1,38 @@
 {
   "entries": [
     {
+      "version": "2026.12.29-2",
+      "date": "December 29, 2026",
+      "title": "Evolution Paths and Account Friends",
+      "sections": [
+        {
+          "heading": "Digimon Partners",
+          "items": [
+            "Evolution paths have been completed across the full Digimon roster, connecting species that could not previously be reached through evolution.",
+            "BelleStarmon and BeelStarmon X are now available through evolution, beginning with Salamon.",
+            "Partner experience now keeps pace with your character. A partner's level will no longer exceed your own.",
+            "Your partner will now automatically return after you dismount, land from a flight, or leave a vehicle.",
+            "Summoning, evolution, and leveling up now each have their own distinct visual effect."
+          ]
+        },
+        {
+          "heading": "Combat",
+          "items": [
+            "Fixed partner melee attack sounds.",
+            "Digimon attack tooltips now display clean, relevant information."
+          ]
+        },
+        {
+          "heading": "General",
+          "items": [
+            "Fishing no longer requires equipping a fishing pole on either realm. An equipped pole and lure will still provide their bonuses.",
+            "Added an account friends list. Use /afriends to add friends by account name and see which character and realm they are playing on.",
+            "Account friends can be whispered or invited when they are on the same realm."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.29-1",
       "date": "December 29, 2026",
       "title": "Evolution Refinements",
