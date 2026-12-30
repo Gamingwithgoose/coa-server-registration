@@ -1,6 +1,32 @@
 {
   "entries": [
     {
+      "version": "2026.12.30-1",
+      "date": "December 30, 2026",
+      "title": "Account Friends and Partner Improvements",
+      "sections": [
+        {
+          "heading": "General",
+          "items": [
+            "Account Friends is now available on both realms. Use /afriends to add friends by account name and see which character and realm they are playing on.",
+            "Account friends can be whispered or invited when they are on the same realm.",
+            "Fishing no longer requires equipping a fishing pole. Learn Fishing from a trainer and cast at fishable water with your weapon equipped; an equipped pole and lure still provide their bonuses.",
+            "Auto-gather now respects your professions and will only gather from nodes matching a profession you have learned."
+          ]
+        },
+        {
+          "heading": "Digimon Partners",
+          "items": [
+            "Evolution paths have been completed across the full Digimon roster, connecting species that could not previously be reached through evolution.",
+            "Partner summoning now arrives with a teleport effect.",
+            "Your partner will now automatically return after you dismount, land from a flight, or leave a vehicle.",
+            "Partner experience now keeps pace with your character, and a partner's level will no longer exceed your own.",
+            "Digimon attack tooltips now display clean, relevant information."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.29-2",
       "date": "December 29, 2026",
       "title": "Evolution Paths and Account Friends",
