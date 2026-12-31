@@ -1,6 +1,35 @@
 {
   "entries": [
     {
+      "version": "2026.12.31-5",
+      "date": "December 31, 2026",
+      "title": "Native Crafting and Launcher Autologin",
+      "sections": [
+        {
+          "heading": "Professions",
+          "items": [
+            "Crafting with materials stored in your Reagent Bank is now built directly into the game client. Profession windows count banked materials together with your bags, and a single click of Create or Create All completes the craft.",
+            "The Reagent Bank crafting addon has been retired and will be removed automatically by this update. No action is required."
+          ]
+        },
+        {
+          "heading": "Launcher",
+          "items": [
+            "Signing in to the Digivice Launcher now signs you in to the game as well. Pressing PLAY takes you directly to character select on your chosen realm.",
+            "Launcher sign-in remains active for 48 hours. Signing out of the launcher ends it immediately, and the in-game login screen remains available at any time."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "This update includes a new game client. The launcher will download and install it automatically before you play.",
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.31-4",
       "date": "December 31, 2026",
       "title": "Crafting with Reagent Bank Materials",

@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.31.4",
-  "build": 11,
+  "version": "2026.12.31.5",
+  "build": 12,
   "notes": "",
   "files": [
     {
@@ -13,12 +13,23 @@
     },
     {
       "kind": "addon_zip",
-      "filename": "digivice-addons-2026.12.31.4.zip",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.31.4.zip",
-      "sha256": "0997fc7f27a1fd30e90a642d81047a3170945cb5e88b377a8d7ad301764d2ffb",
-      "size": 150739,
+      "filename": "digivice-addons-2026.12.31.5.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.31.5.zip",
+      "sha256": "75fba4fea91f7515c7661a73236b47867f4b2619db676207f9681fce924bba55",
+      "size": 146911,
       "dest": "Interface/AddOns"
+    },
+    {
+      "kind": "client_exe",
+      "filename": "CoACustomRace.exe",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/CoACustomRace.exe",
+      "sha256": "eab6937ae93ed98684ce75fdf9f978aad0228ac18f281ba4b9755083ea14a44b",
+      "size": 19855872,
+      "dest": "CoACustomRace.exe"
     }
+  ],
+  "remove": [
+    "Interface/AddOns/ReagentBankUI"
   ],
   "launcher": {
     "version": "2.2.0",
