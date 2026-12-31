@@ -1,6 +1,54 @@
 {
   "entries": [
     {
+      "version": "2026.12.31-3",
+      "date": "December 31, 2026",
+      "title": "Companion Portraits and Crafting Improvements",
+      "sections": [
+        {
+          "heading": "Digimon Companions",
+          "items": [
+            "Digimon companion summon spells now display the portrait of their species in the Companions tab and on action bars."
+          ]
+        },
+        {
+          "heading": "Professions",
+          "items": [
+            "Further improvements have been made to crafting with materials stored in your Reagent Bank."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2026.12.31-2",
+      "date": "December 31, 2026",
+      "title": "Ling, the Reagent Banker Companion",
+      "sections": [
+        {
+          "heading": "Professions",
+          "items": [
+            "Ling, the Reagent Banker, is now available as a vanity companion from Tiraxis in the Convenience Items category for 1500 bazaar tokens.",
+            "Purchasing Ling unlocks her for every character on your account. Summon her from the Companions tab wherever you are to access your account-wide Reagent Bank.",
+            "The Reagent Banker's Bell has been retired."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.31-1",
       "date": "December 31, 2026",
       "title": "Reagent Bank and Digimon Companions",
