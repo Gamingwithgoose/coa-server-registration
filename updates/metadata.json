@@ -1,22 +1,22 @@
 {
-  "version": "2026.12.31.1",
-  "build": 8,
+  "version": "2026.12.31.2",
+  "build": 9,
   "notes": "",
   "files": [
     {
       "kind": "delta_mpq",
       "filename": "patch-ZZZZZZZZ-DIGI1.MPQ",
       "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/patch-ZZZZZZZZ-DIGI1.MPQ",
-      "sha256": "041790ff35ad15db6b0f19565234d685ac349bfcaa41c620db171f40317fe417",
-      "size": 29783423,
+      "sha256": "ce75bbd69a66e74b555821f7042ded0ee08f30e975295a49399ad18d9c6272e6",
+      "size": 29783338,
       "dest": "Data/patch-ZZZZZZZZ-DIGI1.MPQ"
     },
     {
       "kind": "addon_zip",
-      "filename": "digivice-addons-2026.12.31.1.zip",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.31.1.zip",
-      "sha256": "ffd60b531da34ed0092dd142c9b36a81b6a8f9afca01e74f372fa690ddb60d55",
-      "size": 148489,
+      "filename": "digivice-addons-2026.12.31.2.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.31.2.zip",
+      "sha256": "d902e2264ca458cdd0da6f65489d71c9479e999445defea03481c9924940068e",
+      "size": 150099,
       "dest": "Interface/AddOns"
     }
   ]
