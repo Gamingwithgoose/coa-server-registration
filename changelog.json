@@ -1,6 +1,27 @@
 {
   "entries": [
     {
+      "version": "2026.12.31-4",
+      "date": "December 31, 2026",
+      "title": "Crafting with Reagent Bank Materials",
+      "sections": [
+        {
+          "heading": "Professions",
+          "items": [
+            "Crafting with materials stored in your Reagent Bank now works. Profession windows count banked materials together with your bags.",
+            "When your bags fall short, clicking Create pulls the needed materials from your Reagent Bank into your bags. Click Create again to complete the craft."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.31-3",
       "date": "December 31, 2026",
       "title": "Companion Portraits and Crafting Improvements",
