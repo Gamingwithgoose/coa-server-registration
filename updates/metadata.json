@@ -1,14 +1,14 @@
 {
-  "version": "2026.12.31.2",
-  "build": 9,
+  "version": "2026.12.31.3",
+  "build": 10,
   "notes": "",
   "files": [
     {
       "kind": "delta_mpq",
       "filename": "patch-ZZZZZZZZ-DIGI1.MPQ",
       "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/patch-ZZZZZZZZ-DIGI1.MPQ",
-      "sha256": "ce75bbd69a66e74b555821f7042ded0ee08f30e975295a49399ad18d9c6272e6",
-      "size": 29783338,
+      "sha256": "b5c7e287b8e3e759319b13e6d0b3afc435b5bac1185cb38db240a9ec6020a726",
+      "size": 29992982,
       "dest": "Data/patch-ZZZZZZZZ-DIGI1.MPQ"
     },
     {
