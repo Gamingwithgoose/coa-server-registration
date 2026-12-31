@@ -1,6 +1,37 @@
 {
   "entries": [
     {
+      "version": "2026.12.31-1",
+      "date": "December 31, 2026",
+      "title": "Reagent Bank and Digimon Companions",
+      "sections": [
+        {
+          "heading": "Professions",
+          "items": [
+            "The Reagent Bank is now account-wide. Materials deposited by one character are available to every character on your account, on both realms.",
+            "Crafting now draws directly from your Reagent Bank. Profession windows count banked materials together with your bags, and Create will use banked reagents when your bags fall short.",
+            "Ling, the Reagent Banker, can now be found in every capital city bank, as well as Shattrath and Dalaran.",
+            "The Reagent Banker's Bell now properly summons Ling to your side wherever you are."
+          ]
+        },
+        {
+          "heading": "Digimon Companions",
+          "items": [
+            "Digimon Companions have arrived on Goose's Descension. Teach items for Agumon, Gabumon, Gatomon, BlackGatomon, DemiDevimon, Tentomon, Gomamon, Patamon, Palmon, and Biyomon add these Digimon to your Companions tab.",
+            "Summon your Digimon companion from the Companions tab to have it follow you on your adventures."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "Improved storage handling for log rotation, reducing disk usage during extended play sessions.",
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.30-2",
       "date": "December 30, 2026",
       "title": "Reagent Bank and Crafting Improvements",
