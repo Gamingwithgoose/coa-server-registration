@@ -19,5 +19,11 @@
       "size": 150739,
       "dest": "Interface/AddOns"
     }
-  ]
+  ],
+  "launcher": {
+    "version": "2.2.0",
+    "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/DigiviceLauncher.exe",
+    "sha256": "e5a2ce14ef73c6e907d5ab06af1aafe8fa4613ccb78c52555bf4bcdba0deb3fb",
+    "size": 1791488
+  }
 }
