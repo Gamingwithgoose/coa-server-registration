@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "version": "2026.12.30-2",
+      "date": "December 30, 2026",
+      "title": "Reagent Bank and Crafting Improvements",
+      "sections": [
+        {
+          "heading": "Professions",
+          "items": [
+            "Reagent Bankers have arrived in every capital city bank, as well as Shattrath and Dalaran. Deposit your crafting materials to free up bag space.",
+            "Profession windows now count materials in your Reagent Bank together with those in your bags, and crafting will automatically use banked materials when needed.",
+            "Every character now receives a Reagent Banker's Bell, which summons a Reagent Banker to your side wherever you are."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.30-1",
       "date": "December 30, 2026",
       "title": "Account Friends and Partner Improvements",
