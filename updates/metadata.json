@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.31.5",
-  "build": 12,
+  "version": "2027.01.01.1",
+  "build": 13,
   "notes": "",
   "files": [
     {
@@ -13,8 +13,8 @@
     },
     {
       "kind": "addon_zip",
-      "filename": "digivice-addons-2026.12.31.5.zip",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2026.12.31.5.zip",
+      "filename": "digivice-addons-2027.01.01.1.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2027.01.01.1.zip",
       "sha256": "75fba4fea91f7515c7661a73236b47867f4b2619db676207f9681fce924bba55",
       "size": 146911,
       "dest": "Interface/AddOns"
@@ -23,8 +23,8 @@
       "kind": "client_exe",
       "filename": "CoACustomRace.exe",
       "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/CoACustomRace.exe",
-      "sha256": "eab6937ae93ed98684ce75fdf9f978aad0228ac18f281ba4b9755083ea14a44b",
-      "size": 19855872,
+      "sha256": "a8827d647b671fbcbf86c405e5f158e5b8a9e615d14f5eee847a3312652ce0f7",
+      "size": 19862016,
       "dest": "CoACustomRace.exe"
     }
   ],
