@@ -1,6 +1,28 @@
 {
   "entries": [
     {
+      "version": "2027.01.01-7",
+      "date": "January 1, 2027",
+      "title": "Birdramon Flames and Garurumon Rider Seating",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Birdramon's remaining flat flame cards have been fully removed and replaced with animated flames across its wings, head, tail, legs, feet, and chest.",
+            "Birdramon's flames now cast dynamic, flickering light that illuminates the rider and nearby ground, walls, and surroundings.",
+            "Garurumon's rider seating has been lowered so riders now sit properly on its back."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2027.01.01-6",
       "date": "January 1, 2027",
       "title": "Digimon Mount Movement and Birdramon Flames",
