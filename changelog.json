@@ -1,6 +1,70 @@
 {
   "entries": [
     {
+      "version": "2027.01.01-4",
+      "date": "January 1, 2027",
+      "title": "Digimon Mount Riding Fixes",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Fixed an issue where Digimon mounts could behave like transformations instead of proper mounts.",
+            "Fixed an issue where more than one Digimon mount could be active at the same time.",
+            "Riders should now sit visibly on Greymon, Garurumon, and Birdramon instead of inside the mount."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2027.01.01-3",
+      "date": "January 1, 2027",
+      "title": "Digimon Mount Summoning Fix",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Fixed an issue that prevented Digimon mounts from being summoned and incorrectly reported that an item needed to be equipped."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2027.01.01-2",
+      "date": "January 1, 2027",
+      "title": "Digimon Mount Collection Fixes",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Birdramon is now a single mount that travels on the ground and flies, like other flying mounts. There is no longer a separate ground-only Birdramon.",
+            "Greymon, Garurumon, and Birdramon now appear correctly in the Mounts tab after being learned.",
+            "Digimon mount reward items now display their proper icons."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2027.01.01-1",
       "date": "January 1, 2027",
       "title": "Digimon Mounts and Account-Wide Companions",
