@@ -1,31 +1,23 @@
 {
-  "version": "2027.01.01.6",
-  "build": 18,
+  "version": "2027.01.01.7",
+  "build": 19,
   "notes": "",
   "files": [
     {
       "kind": "delta_mpq",
       "filename": "patch-ZZZZZZZZ-DIGI1.MPQ",
       "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/patch-ZZZZZZZZ-DIGI1.MPQ",
-      "sha256": "b5a74d65a03b7c6d589f18606f04ec3f15c70cb43c97a308cbbf3dc6d4592957",
-      "size": 32611894,
+      "sha256": "523ab7b8c7cc9d2454a31bcdfe3c9ad2f62743ee2425d9fcb8f621f1ccdab4a7",
+      "size": 34105853,
       "dest": "Data/patch-ZZZZZZZZ-DIGI1.MPQ"
     },
     {
       "kind": "addon_zip",
-      "filename": "digivice-addons-2027.01.01.6.zip",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2027.01.01.6.zip",
+      "filename": "digivice-addons-2027.01.01.7.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2027.01.01.7.zip",
       "sha256": "75fba4fea91f7515c7661a73236b47867f4b2619db676207f9681fce924bba55",
       "size": 146911,
       "dest": "Interface/AddOns"
-    },
-    {
-      "kind": "client_exe",
-      "filename": "CoACustomRace.exe",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/CoACustomRace.exe",
-      "sha256": "a8827d647b671fbcbf86c405e5f158e5b8a9e615d14f5eee847a3312652ce0f7",
-      "size": 19862016,
-      "dest": "CoACustomRace.exe"
     }
   ],
   "remove": [
