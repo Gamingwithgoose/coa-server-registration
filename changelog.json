@@ -1,6 +1,28 @@
 {
   "entries": [
     {
+      "version": "2027.01.01-5",
+      "date": "January 1, 2027",
+      "title": "Digimon Mount Animations and Rider Seating",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Greymon, Garurumon, and Birdramon now use proper mount animations for riding, including movement, jumping, and swimming.",
+            "Birdramon has been increased in size and now uses proper ground and flight animations, with smooth transitions between traveling on the ground and taking flight.",
+            "Riders now sit in the correct position on Greymon, Garurumon, and Birdramon."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2027.01.01-4",
       "date": "January 1, 2027",
       "title": "Digimon Mount Riding Fixes",
