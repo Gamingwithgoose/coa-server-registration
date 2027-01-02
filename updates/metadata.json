@@ -1,6 +1,6 @@
 {
-  "version": "2027.01.01.2",
-  "build": 14,
+  "version": "2027.01.01.3",
+  "build": 15,
   "notes": "",
   "files": [
     {
@@ -13,8 +13,8 @@
     },
     {
       "kind": "addon_zip",
-      "filename": "digivice-addons-2027.01.01.2.zip",
-      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2027.01.01.2.zip",
+      "filename": "digivice-addons-2027.01.01.3.zip",
+      "url": "https://raw.githubusercontent.com/Gamingwithgoose/coa-server-registration/main/updates/digivice-addons-2027.01.01.3.zip",
       "sha256": "75fba4fea91f7515c7661a73236b47867f4b2619db676207f9681fce924bba55",
       "size": 146911,
       "dest": "Interface/AddOns"
