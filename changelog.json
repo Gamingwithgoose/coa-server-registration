@@ -1,6 +1,51 @@
 {
   "entries": [
     {
+      "version": "2027.01.02-3",
+      "date": "January 2, 2027",
+      "title": "Digimon Mount Presentation Update",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Birdramon has received a major presentation update. Her native living-fire appearance has been restored, with animated flame layers across her body and wings, dynamic fire lighting, and low flapping hover animation while idle, walking, running, and flying.",
+            "Garurumon now uses Armored Frostwolf animations for jumping and swimming, while retaining his original idle, walking, running, posture, and tail movement on the ground.",
+            "Digimon mount animation speed now remains at its natural cadence instead of speeding up into fast-forward at high movement speed.",
+            "Birdramon and Greymon summon sounds have been adjusted to better match their mounts."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "The Digimon mounts remain a work in progress. Their appearance, animations, and rider positioning may continue to be refined in future updates."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2027.01.02-2",
+      "date": "January 2, 2027",
+      "title": "Digimon Mount Presentation Update",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Birdramon has received a major presentation update. Her native living-fire appearance has been restored, with animated flame layers across her body and wings, dynamic fire lighting, and low flapping hover animation while idle, walking, and running.",
+            "Garurumon now uses Armored Frostwolf animations for jumping and swimming, while retaining his original idle, walking, running, posture, and tail movement on the ground.",
+            "Greymon is unchanged in this update."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "The Digimon mounts remain a work in progress. Their appearance, animations, and rider positioning may continue to be refined in future updates."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2027.01.01-8",
       "date": "January 1, 2027",
       "title": "Digimon Mount Refinements",
