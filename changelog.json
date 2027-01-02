@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "version": "2027.01.01-8",
+      "date": "January 1, 2027",
+      "title": "Digimon Mount Refinements",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Birdramon's flames have been rebuilt as animated fire across its wings, head, tail, legs, feet, and chest, replacing the remaining flat flame effects.",
+            "Birdramon's flames now cast dynamic, flickering light that illuminates the rider and nearby ground, walls, and surroundings.",
+            "Garurumon's rider seating has been lowered so riders sit properly on its back."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet.",
+            "The new Digimon mounts remain a work in progress. Their appearance, animations, and rider positioning may continue to be refined in future updates."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2027.01.01-7",
       "date": "January 1, 2027",
       "title": "Birdramon Flames and Garurumon Rider Seating",
