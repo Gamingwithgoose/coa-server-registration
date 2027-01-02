@@ -1,6 +1,36 @@
 {
   "entries": [
     {
+      "version": "2027.01.01-1",
+      "date": "January 1, 2027",
+      "title": "Digimon Mounts and Account-Wide Companions",
+      "sections": [
+        {
+          "heading": "Digimon Mounts",
+          "items": [
+            "Digimon mounts have arrived on Goose's Descension. Greymon, Garurumon, and Birdramon can now be ridden as ground mounts.",
+            "Birdramon can also take to the skies as a flying mount. Greymon and Garurumon remain firmly on the ground.",
+            "Digimon mounts are earned as special rewards. Using a mount reward item unlocks that mount for every character on your account.",
+            "While riding a Digimon mount, use .digiseat followed by a value between 0.5 and 2.0 to adjust its size. Your setting is saved for that mount."
+          ]
+        },
+        {
+          "heading": "Digimon Companions",
+          "items": [
+            "Digimon companions are now account-wide on Goose's Descension. Learning a companion unlocks it for every character on your account.",
+            "Companions you have already learned, including Ling, have been unlocked for your other characters automatically."
+          ]
+        },
+        {
+          "heading": "System",
+          "items": [
+            "**NOTICE**",
+            "Some of these features are experimental and may not work properly yet."
+          ]
+        }
+      ]
+    },
+    {
       "version": "2026.12.31-5",
       "date": "December 31, 2026",
       "title": "Native Crafting and Launcher Autologin",
